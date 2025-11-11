@@ -1,34 +1,82 @@
-{% extends 'base.html' %}
-{% block content %}
-<h3>Trang quản trị</h3>
-<h5>Người dùng</h5>
-<table class="table table-sm">
-  <thead><tr><th>ID</th><th>Username</th><th>Họ tên</th><th>Role</th></tr></thead>
-  <tbody>
-    {% for u in users %}
-    <tr><td>{{ u.id }}</td><td>{{ u.username }}</td><td>{{ u.full_name }}</td><td>{{ u.role }}</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
+{% extends "base.html" %}
+{% block title %}Quản trị Hệ thống{% endblock %}
 
-<h5 class="mt-4">Lịch hẹn</h5>
-<table class="table table-sm">
-  <thead><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Thời gian</th><th>Ghi chú</th><th>Trạng thái</th><th>Hành động</th></tr></thead>
-  <tbody>
-    {% for a in appts %}
-    <tr>
-      <td>{{ a.id }}</td>
-      <td>{{ a.patient_id }}</td>
-      <td>{{ a.doctor_id }}</td>
-      <td>{{ a.time }}</td>
-      <td>{{ a.note }}</td>
-      <td>{{ a.status }}</td>
-      <td>
-        <a class="btn btn-sm btn-success" href="{{ url_for('appointment_action', ap_id=a.id, act='accept') }}">Chấp nhận</a>
-        <a class="btn btn-sm btn-danger" href="{{ url_for('appointment_action', ap_id=a.id, act='reject') }}">Từ chối</a>
-      </td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+{% block content %}
+<h2 class="mb-4 text-primary">Quản trị Hệ thống ClinicCare</h2>
+
+<div class="card mb-5 shadow-sm">
+    <div class="card-header bg-info text-white">
+        <h5>Thêm Bác sĩ Mới</h5>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('admin_add_doctor') }}">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label for="username" class="form-label">Tên đăng nhập</label>
+                    <input type="text" class="form-control" id="username" name="username" required>
+                </div>
+                <div class="col-md-4">
+                    <label for="password" class="form-label">Mật khẩu</label>
+                    <input type="password" class="form-control" id="password" name="password" required>
+                </div>
+                <div class="col-md-4">
+                    <label for="full_name" class="form-label">Họ và tên</label>
+                    <input type="text" class="form-control" id="full_name" name="full_name" required>
+                </div>
+                <div class="col-md-4">
+                    <label for="specialty" class="form-label">Chuyên khoa</label>
+                    <input type="text" class="form-control" id="specialty" name="specialty" required>
+                </div>
+                <div class="col-12 mt-4">
+                    <button type="submit" class="btn btn-primary">Thêm Bác sĩ</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<h4 class="mb-3">Danh sách Bác sĩ ({{ doctors|length }} người)</h4>
+<div class="table-responsive mb-5">
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Tên Đăng nhập</th>
+                <th>Họ và Tên</th>
+                <th>Chuyên khoa</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for doc in doctors %}
+            <tr>
+                <td>{{ doc.id }}</td>
+                <td>{{ user_map.get(doc.id, 'N/A') }}</td> 
+                <td>{{ doc.name }}</td>
+                <td>{{ doc.specialty }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<h4 class="mb-3">Thống kê Người dùng & Lịch hẹn</h4>
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title text-success">Tổng số Người dùng</h5>
+                <p class="card-text fs-2 fw-bold">{{ users|length }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title text-warning">Tổng số Lịch hẹn</h5>
+                <p class="card-text fs-2 fw-bold">{{ appts|length }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
 {% endblock %}

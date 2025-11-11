@@ -1,8 +1,59 @@
 {% extends 'base.html' %}
+{% block title %}Trang Chủ Hệ Thống{% endblock %}
+
 {% block content %}
-<div class="p-4 bg-light rounded">
-  <h1>Chào mừng đến với ClinicCare</h1>
-  <p>Hệ thống đặt lịch khám bệnh mẫu - dùng để tham khảo bài tập lớn.</p>
-  <p><a class="btn btn-primary" href="{{ url_for('doctors') }}">Xem danh sách bác sĩ</a></p>
+<div class="container">
+    
+    <div class="hero-section text-center">
+        <h1 class="mb-3">Chăm Sóc Sức Khỏe Toàn Diện, Tận Tâm</h1>
+        <p class="lead mb-4">Đặt lịch khám với đội ngũ 10 bác sĩ chuyên khoa hàng đầu của chúng tôi một cách dễ dàng và nhanh chóng.</p>
+        
+        {% if not user %}
+        <a href="{{ url_for('register') }}" class="btn btn-cta btn-lg me-3">Đăng Ký Ngay</a>
+        {% endif %}
+        
+        <a href="{{ url_for('doctors') }}" class="btn btn-light btn-lg">Xem Bác Sĩ</a> 
+    </div>
+
+    <div class="row text-center mt-5">
+        <div class="col-md-4">
+            <h3 class="text-primary">10+</h3>
+            <p class="text-muted">Chuyên khoa đa dạng</p>
+        </div>
+        <div class="col-md-4">
+            <h3 class="text-primary">Minh Bạch</h3>
+            <p class="text-muted">Xem lịch trống, không đặt lịch trùng</p>
+        </div>
+        <div class="col-md-4">
+            <h3 class="text-primary">Hồ sơ Điện tử</h3>
+            <p class="text-muted">Lưu trữ chẩn đoán an toàn</p>
+        </div>
+    </div>
+    
+    <hr class="my-5">
+          
+    <div class="text-center">
+    <img src="{{ url_for('static', filename='img/hospital_40.jpg') }}" 
+         alt="Ảnh tòa nhà bệnh viện lớn hiện đại" 
+         class="hospital-image">
+    </div>
+    {# <--- THẺ DIV BỊ LỖI ĐÃ ĐƯỢC DỜI LÊN ĐÚNG VỊ TRÍ, KHÔNG BỊ CẮT NGANG CODE #}
+
+    <h2 class="text-center mt-5 mb-4 text-secondary">Các Dịch Vụ Nổi Bật Của Chúng Tôi</h2>
+    <div class="row mb-5">
+        <div class="col-md-6">
+            <div class="card p-3 h-100 shadow-sm">
+                <h4 class="card-title text-success">Đăng Ký Nhanh Chóng</h4>
+                <p class="card-text">Hệ thống cho phép tạo tài khoản và đặt lịch chỉ trong vài phút, giúp bạn tiết kiệm tối đa thời gian chờ đợi tại quầy.</p>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card p-3 h-100 shadow-sm">
+                <h4 class="card-title text-success">Đội Ngũ Chuyên Gia</h4>
+                <p class="card-text">Với 10 chuyên khoa khác nhau, từ Nhi khoa đến Sản Phụ khoa, bạn luôn tìm được bác sĩ phù hợp với nhu cầu của mình.</p>
+            </div>
+        </div>
+    </div>
+
 </div>
 {% endblock %}

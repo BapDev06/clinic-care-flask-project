@@ -1,13 +1,36 @@
-/* static/css/style.css */
+/* static/css/style.css - MÃ NGUỒN HOÀN CHỈNH */
 
 /* =================================
-   1. BASE STYLES & LAYOUT
+   1. STICKY FOOTER & BASE STYLES
    ================================= */
-body { 
-    background-color: #f4f7f6; /* Nền trắng xám nhẹ */
-    padding-bottom: 50px; 
-    font-family: 'Arial', sans-serif;
+html {
+    /* Đảm bảo chiều cao của html/body là 100% để Sticky Footer hoạt động */
+    height: 100%; 
 }
+
+body {
+    background-color: #f8f9fa; /* Màu nền trắng tiêu chuẩn */
+    /* XÓA TẤT CẢ CÁC DÒNG background-image, background-size, v.v., KHỎI BODY */
+    padding-bottom: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+}
+
+.wrapper {
+    /* Đây là class được thêm vào <body> để kích hoạt Flexbox cho Sticky Footer */
+    min-height: 100vh; 
+    display: flex;
+    flex-direction: column;
+}
+
+.content-wrapper {
+    /* Cho phép phần nội dung chính giãn nở để đẩy footer xuống */
+    flex: 1 0 auto;
+    
+    /* ĐẢM BẢO KHÔNG CÓ MÀU NỀN TRẮNG NÀO CHẶN ẢNH NỀN BODY */
+    background-color: transparent !important; 
+}
+
 
 /* =================================
    2. NAVBAR & HEADER
@@ -18,55 +41,116 @@ body {
     color: #ffffff !important;
 }
 
+
 /* =================================
-   3. CARDS & DOCTOR LIST (Chuyên nghiệp hơn)
+   3. HERO SECTION (Trang chủ)
    ================================= */
-.card {
-    border: none; /* Loại bỏ viền thô */
-    border-radius: 12px; /* Bo tròn góc */
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); /* Đổ bóng nhẹ */
-    transition: transform 0.2s, box-shadow 0.2s;
+.hero-section {
+    background: linear-gradient(135deg, #0056b3, #007bff); 
+    color: white;
+    padding: 60px 0;
+    border-radius: 15px;
+    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.15);
+    margin-bottom: 40px;
+}
+.hero-section h1 {
+    font-weight: 700;
+    font-size: 2.5rem;
 }
 
-/* Hiệu ứng di chuột (hover effect) */
-.card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+.btn-cta {
+    background-color: #ffc107; 
+    color: #333;
+    border: none;
+    font-weight: 600;
+    padding: 10px 30px;
+    border-radius: 30px;
+    transition: background-color 0.3s;
+}
+.btn-cta:hover {
+    background-color: #e0a800;
+    color: #333;
+}
+.btn-light {
+    border-radius: 30px; /* Bo tròn góc cho nút Xem Bác sĩ */
+    padding: 10px 30px;
+    font-weight: 600;
+}
+
+
+/* =================================
+   4. IMAGE & CARD STYLES
+   ================================= */
+.hospital-image {
+    width: 100%;
+    max-height: 400px; 
+    object-fit: cover; 
+    border-radius: 15px;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+    margin-top: 50px;
+}
+
+.doctor-card {
+    border: 1px solid #dee2e6; 
+    border-radius: 12px; 
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05); 
+    transition: transform 0.2s, box-shadow 0.2s;
+    height: 100%;
+    background-color: white;
+}
+
+.doctor-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
 }
 
 .card-title { 
     font-weight: 600; 
-    font-size: 1.35rem;
-    color: #007bff; /* Màu xanh dương chủ đạo */
+    font-size: 1.25rem;
+    color: #007bff;
     margin-bottom: 0.5rem;
 }
 
-/* Định dạng tên chuyên khoa */
-.card-text {
-    color: #555;
-    font-size: 1rem;
-}
-
 /* =================================
-   4. BUTTONS (Nút)
+   5. LOGIN/REGISTER FORM STYLES (FIX LỖI KHOẢNG TRẮNG)
    ================================= */
-/* Nút Đặt lịch (chủ đạo) */
-.btn-primary, .btn-info {
-    border-radius: 25px; /* Nút bo tròn */
-    padding: 8px 20px;
-    font-weight: 500;
+.form-center-container {
+    /* ... (Giữ nguyên các thuộc tính căn chỉnh) ... */
+    min-height: 70vh; 
+    display: flex;
+    align-items: center; 
+    justify-content: center;
+    padding-top: 50px; 
+    padding-bottom: 50px;
+    
+    /* === KHÔI PHỤC VÀ ÁP DỤNG ẢNH NỀN LẠI VÀO CONTAINER NÀY === */
+    background-image: url('../img/login_bg.jpg'); /* Đường dẫn TƯƠNG ĐỐI đã sửa */
+    background-size: cover; 
+    background-position: center;
+    background-repeat: no-repeat;
+    
+    width: 100%; /* FIX: Đảm bảo container chiếm 100% chiều rộng */
 }
 
+.form-center-container .col-md-4 {
+    /* Đảm bảo Form con có nền trắng trong suốt để nhìn xuyên qua ảnh */
+    background-color: rgba(255, 255, 255, 0.9);
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 25px rgba(0, 0, 0, 0.4);
+    transition: background-color 0.3s;
+}
+
+
 /* =================================
-   5. TABLE (Bảng Lịch hẹn)
+   6. TABLE & UTILITY
    ================================= */
 .table th {
-    background-color: #e9ecef; /* Nền đầu bảng */
-    color: #333;
+    background-color: #e9ecef; 
+    color: #343a40;
     font-weight: 600;
 }
 
-/* Các thẻ badge trạng thái (pending, accepted...) */
 .badge {
     padding: 0.5em 0.8em;
     border-radius: 15px;
@@ -74,9 +158,8 @@ body {
     font-weight: 600;
 }
 
-/* Màu sắc chuyên biệt cho Trạng thái */
-.bg-warning { background-color: #ffc107; color: #333; }
-.bg-success { background-color: #28a745; }
-.bg-danger { background-color: #dc3545; }
-.bg-primary { background-color: #007bff; }
-.bg-info { background-color: #17a2b8; }
+/* Fix Icon Margin (để đảm bảo footer không bị lỗi căn chỉnh) */
+.fa-home, .fa-envelope, .fa-phone, .me-2 {
+    padding: 0;
+    margin-right: 0 !important;
+}
