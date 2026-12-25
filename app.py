@@ -1,51 +1,42 @@
 from flask import Flask, render_template, request, redirect, url_for, session, flash
-from flask_sqlalchemy import SQLAlchemy
+from flask_wtf.csrf import CSRFProtect, CSRFError
+from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 import os
-from datetime import datetime, timedelta, date 
+import secrets
+from datetime import datetime, timedelta, date
+
+from models import db, User, Doctor, Appointment, MedicalRecord
+
 
 # ======================= KHỞI TẠO APP VÀ DB =======================
+def load_secret_key(instance_path):
+    """Lấy khóa từ biến môi trường CLINICCARE_SECRET_KEY, nếu không có thì tự sinh và lưu vào instance/."""
+    key = os.environ.get('CLINICCARE_SECRET_KEY')
+    if key:
+        return key
+
+    path = os.path.join(instance_path, 'secret_key')
+    if not os.path.exists(path):
+        os.makedirs(instance_path, exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(secrets.token_hex(32))
+    with open(path, encoding='utf-8') as f:
+        return f.read().strip()
+
+
 app = Flask(__name__)
-app.config['SECRET_KEY'] = 'cliniccare-secret-key'
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///database.db'
+app.config['SECRET_KEY'] = load_secret_key(app.instance_path)
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('CLINICCARE_DATABASE_URL', 'sqlite:///database.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-db = SQLAlchemy(app)
+db.init_app(app)
+csrf = CSRFProtect(app)
 
-# ======================= MODELS =======================
-class User(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(80), unique=True, nullable=False)
-    password = db.Column(db.String(255), nullable=False)
-    full_name = db.Column(db.String(120))
-    role = db.Column(db.String(20), default='patient')
 
-class Doctor(db.Model):
-    id = db.Column(db.Integer, db.ForeignKey('user.id'), primary_key=True)
-    name = db.Column(db.String(120), nullable=False)
-    specialty = db.Column(db.String(120))
-
-class Appointment(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    patient_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    doctor_id = db.Column(db.Integer, db.ForeignKey('doctor.id'), nullable=False)
-    time = db.Column(db.String(120), nullable=False)
-    note = db.Column(db.String(255))
-    status = db.Column(db.String(20), default='pending')
-
-    patient = db.relationship('User', backref='appointments', lazy=True, foreign_keys=[patient_id])
-    doctor = db.relationship('Doctor', backref='appointments', lazy=True, foreign_keys=[doctor_id])
-
-class MedicalRecord(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    appointment_id = db.Column(db.Integer, db.ForeignKey('appointment.id'), unique=True, nullable=False) 
-    patient_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    doctor_id = db.Column(db.Integer, db.ForeignKey('doctor.id'), nullable=False)
-    diagnosis = db.Column(db.Text, nullable=False) 
-    treatment = db.Column(db.Text)                
-    date_created = db.Column(db.DateTime, default=db.func.current_timestamp())
-    
-    patient = db.relationship('User', backref='medical_records', lazy=True, foreign_keys=[patient_id])
-    doctor = db.relationship('Doctor', backref='records_created', lazy=True, foreign_keys=[doctor_id])
+@app.errorhandler(CSRFError)
+def handle_csrf_error(e):
+    flash('Phiên làm việc đã hết hạn, vui lòng thử lại.', 'warning')
+    return redirect(url_for('home'))
 
 
 # ======================= INIT DATABASE =======================
@@ -83,11 +74,9 @@ def init_db():
             db.session.add(Doctor(id=doctor_user.id, name=full_name, specialty=specialty))
 
     db.session.commit()
-    print("✅ Database initialized! Users and Doctors are ready.")
+    print("Database initialized! Users and Doctors are ready.")
 
 # ======================= UTILS =======================
-# KHỐI NÀY ĐÃ ĐƯỢC DI CHUYỂN LÊN TRƯỚC ROUTES ĐỂ KHẮC PHỤC LỖI NAMERROR
-
 def get_time_slots():
     """Tạo danh sách các khung giờ có sẵn từ 08:00 đến 17:00 (cách nhau 30 phút)."""
     start_time = datetime.strptime("08:00", "%H:%M")
@@ -99,10 +88,36 @@ def get_time_slots():
         current += timedelta(minutes=30)
     return slots
 
+def get_available_slots(doctor_id, day):
+    """Các khung giờ còn trống của bác sĩ trong ngày `day` (bỏ giờ đã qua và giờ đã đặt)."""
+    slots = get_time_slots()
+
+    if day < date.today():
+        return []
+
+    if day == date.today():
+        # Làm tròn giờ hiện tại lên mốc 30 phút, chỉ giữ các khung giờ sau mốc đó
+        now = datetime.now()
+        hour, minute = now.hour, now.minute
+        if minute > 30:
+            hour, minute = hour + 1, 0
+        elif minute > 0:
+            minute = 30
+        cutoff = f"{hour:02d}:{minute:02d}"
+        slots = [slot for slot in slots if slot > cutoff]
+
+    booked = Appointment.query.filter(
+        Appointment.doctor_id == doctor_id,
+        Appointment.status.in_(['pending', 'accepted']),
+        Appointment.time.like(f'{day.isoformat()}%')
+    ).all()
+    booked_slots = {ap.time.split()[-1] for ap in booked}
+    return [slot for slot in slots if slot not in booked_slots]
+
 def current_user():
     uid = session.get('user_id')
     if uid:
-        return User.query.get(uid)
+        return db.session.get(User, uid)
     return None
 
 # ======================= ROUTES =======================
@@ -114,9 +129,12 @@ def home():
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
-        username = request.form['username']
+        username = request.form['username'].strip()
         password = request.form['password']
-        fullname = request.form.get('full_name', '')
+        fullname = request.form['full_name'].strip()
+        if not username or not password or not fullname:
+            flash('Vui lòng nhập đầy đủ họ tên, tên đăng nhập và mật khẩu.', 'danger')
+            return redirect(url_for('register'))
         if User.query.filter_by(username=username).first():
             flash('Tên đăng nhập đã tồn tại', 'danger')
             return redirect(url_for('register'))
@@ -131,7 +149,7 @@ def register():
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
-        username = request.form['username']
+        username = request.form['username'].strip()
         password = request.form['password']
         u = User.query.filter_by(username=username).first()
         if u and check_password_hash(u.password, password):
@@ -157,64 +175,63 @@ def doctors():
     doctors = Doctor.query.all()
     return render_template('doctors.html', doctors=doctors, user=user)
 
-# Trong app.py
-
 @app.route('/booking/<int:doctor_id>', methods=['GET', 'POST'])
 def booking(doctor_id):
     user = current_user()
-    doctor = Doctor.query.get_or_404(doctor_id)
-    
-    selected_date_str = request.args.get('date') or request.form.get('date') 
-    today_str = date.today().strftime('%Y-%m-%d')
+    if not user:
+        flash('Bạn cần đăng nhập để đặt lịch', 'warning')
+        return redirect(url_for('login'))
+    if user.role != 'patient':
+        flash('Chỉ tài khoản bệnh nhân mới đặt được lịch khám.', 'warning')
+        return redirect(url_for('doctors'))
 
-    if not selected_date_str:
-        selected_date_str = today_str
-    
-    all_slots = get_time_slots() 
-    date_prefix = selected_date_str
-    
-    # 🌟 1. LỌC THỜI GIAN TRONG QUÁ KHỨ (NẾU LÀ NGÀY HÔM NAY)
-    if selected_date_str == today_str:
-        now = datetime.now()
-        # Lấy thời gian hiện tại và làm tròn lên 30 phút gần nhất
-        current_minute = now.minute
-        current_hour = now.hour
-        
-        # Nếu phút > 30, làm tròn lên giờ tiếp theo (vd: 14:31 -> 15:00)
-        if current_minute > 30:
-            current_hour += 1
-            current_minute = 0
-        # Nếu phút <= 30, làm tròn lên 30 (vd: 14:01 -> 14:30)
-        elif current_minute > 0:
-            current_minute = 30
-        
-        current_time_str = f"{current_hour:02d}:{current_minute:02d}"
+    doctor = db.get_or_404(Doctor, doctor_id)
 
-        # Loại bỏ tất cả slot nhỏ hơn hoặc bằng thời gian hiện tại đã làm tròn
-        all_slots = [slot for slot in all_slots if slot > current_time_str]
+    # request.values gồm cả query string (?date=...) và dữ liệu form
+    date_str = request.values.get('date')
+    try:
+        selected_date = datetime.strptime(date_str, '%Y-%m-%d').date() if date_str else date.today()
+    except ValueError:
+        flash('Ngày khám không hợp lệ.', 'danger')
+        return redirect(url_for('booking', doctor_id=doctor.id))
+    if selected_date < date.today():
+        flash('Không thể đặt lịch cho ngày trong quá khứ.', 'danger')
+        return redirect(url_for('booking', doctor_id=doctor.id))
 
+    available_slots = get_available_slots(doctor.id, selected_date)
 
-    # 2. LỌC SLOT ĐÃ ĐẶT (Logic cũ, giữ nguyên)
-    booked_appointments = Appointment.query.filter(
-        Appointment.doctor_id == doctor_id,
-        Appointment.status.in_(['pending', 'accepted']),
-        Appointment.time.like(f'{date_prefix}%')
-    ).all()
-    
-    booked_slots = [ap.time.split()[-1] for ap in booked_appointments]
-    available_slots = [slot for slot in all_slots if slot not in booked_slots]
-
-    # ... (Logic POST request và return render_template giữ nguyên)
     if request.method == 'POST':
-        # ... (POST logic) ...
+        slot = request.form.get('time', '')
+        slot_taken = slot not in available_slots
+
+        if not slot_taken:
+            db.session.add(Appointment(
+                patient_id=user.id,
+                doctor_id=doctor.id,
+                time=f'{selected_date.isoformat()} {slot}',
+                note=request.form.get('note', '').strip()[:255],
+                status='pending'
+            ))
+            try:
+                db.session.commit()
+            except IntegrityError:
+                # Có người khác vừa đặt đúng khung giờ này
+                db.session.rollback()
+                slot_taken = True
+
+        if slot_taken:
+            flash('Khung giờ này không còn trống, vui lòng chọn giờ khác.', 'danger')
+            return redirect(url_for('booking', doctor_id=doctor_id, date=selected_date.isoformat()))
+
+        flash('Đặt lịch thành công, vui lòng chờ bác sĩ xác nhận.', 'success')
         return redirect(url_for('my_appointments'))
-        
-    return render_template('booking.html', 
-                           doctor=doctor, 
-                           user=user, 
+
+    return render_template('booking.html',
+                           doctor=doctor,
+                           user=user,
                            available_slots=available_slots,
-                           selected_date=selected_date_str,
-                           today=today_str)
+                           selected_date=selected_date.isoformat(),
+                           today=date.today().isoformat())
 
 @app.route('/my_appointments')
 def my_appointments():
@@ -242,10 +259,10 @@ def my_appointments():
             ap.display_time = ap.time
         
         if user.role == 'doctor':
-            ap.patient_info = User.query.get(ap.patient_id)
+            ap.patient_info = db.session.get(User, ap.patient_id)
         else: # patient
-            ap.doctor_profile = Doctor.query.get(ap.doctor_id)
-            ap.doctor_user = User.query.get(ap.doctor_id)
+            ap.doctor_profile = db.session.get(Doctor, ap.doctor_id)
+            ap.doctor_user = db.session.get(User, ap.doctor_id)
 
     return render_template('appointments.html', appts=appts, user=user)
 
@@ -272,10 +289,14 @@ def admin_add_doctor():
         return redirect(url_for('home'))
 
     if request.method == 'POST':
-        username = request.form['username']
+        username = request.form['username'].strip()
         password = request.form['password']
-        full_name = request.form['full_name']
-        specialty = request.form['specialty']
+        full_name = request.form['full_name'].strip()
+        specialty = request.form['specialty'].strip()
+
+        if not username or not password or not full_name or not specialty:
+            flash('Vui lòng nhập đầy đủ thông tin bác sĩ.', 'danger')
+            return redirect(url_for('admin_page'))
         
         if User.query.filter_by(username=username).first():
             flash('Tên đăng nhập đã tồn tại', 'danger')
@@ -311,7 +332,7 @@ def admin_add_doctor():
     return redirect(url_for('admin_page')) 
 # ================= END ADMIN ROUTES =================
 
-@app.route('/appointment/<int:ap_id>/action/<string:act>')
+@app.route('/appointment/<int:ap_id>/action/<string:act>', methods=['POST'])
 def appointment_action(ap_id, act):
     user = current_user()
     
@@ -319,11 +340,15 @@ def appointment_action(ap_id, act):
         flash('Không có quyền thực hiện', 'danger')
         return redirect(url_for('my_appointments')) 
     
-    ap = Appointment.query.get_or_404(ap_id)
+    ap = db.get_or_404(Appointment, ap_id)
     if user.role == 'doctor' and ap.doctor_id != user.id:
         flash('Bạn không có quyền quản lý lịch hẹn này.', 'danger')
         return redirect(url_for('my_appointments'))
     
+    if ap.status != 'pending':
+        flash('Lịch hẹn này đã được xử lý, không thể thay đổi.', 'warning')
+        return redirect(url_for('admin_page' if user.role == 'admin' else 'my_appointments'))
+
     if act == 'accept':
         ap.status = 'accepted'
         flash('Đã xác nhận lịch hẹn', 'success')
@@ -345,7 +370,7 @@ def appointment_action(ap_id, act):
 @app.route('/record/create/<int:ap_id>', methods=['GET', 'POST'])
 def create_medical_record(ap_id):
     user = current_user()
-    ap = Appointment.query.get_or_404(ap_id)
+    ap = db.get_or_404(Appointment, ap_id)
     
     if not user or user.role != 'doctor' or ap.doctor_id != user.id:
         flash('Bạn không có quyền truy cập hoặc xử lý lịch hẹn này.', 'danger')
@@ -360,7 +385,7 @@ def create_medical_record(ap_id):
         flash('Hồ sơ bệnh án cho lịch hẹn này đã được tạo.', 'info')
         return redirect(url_for('view_medical_record', record_id=existing_record.id)) 
 
-    patient = User.query.get(ap.patient_id)
+    patient = db.session.get(User, ap.patient_id)
     
     if request.method == 'POST':
         diagnosis = request.form.get('diagnosis')
@@ -396,8 +421,8 @@ def view_medical_record(record_id):
         flash('Bạn cần đăng nhập.', 'warning')
         return redirect(url_for('login'))
 
-    record = MedicalRecord.query.get_or_404(record_id)
-    doctor_info = User.query.get(record.doctor_id)
+    record = db.get_or_404(MedicalRecord, record_id)
+    doctor_info = db.session.get(User, record.doctor_id)
 
     is_patient = user.id == record.patient_id and user.role == 'patient'
     is_doctor = user.id == record.doctor_id and user.role == 'doctor'

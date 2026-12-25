@@ -35,12 +35,32 @@ Dự án được xây dựng hoàn toàn trên các công nghệ Mã nguồn m�
 
 Để chạy dự án này trên máy tính cục bộ, làm theo các bước sau:
 
-### 1. Kích hoạt Môi trường Ảo (venv)
+### 1. Tạo và kích hoạt Môi trường Ảo (venv)
 
 ```bash
-# Di chuyển đến thư mục dự án
-cd D:\ClinicCare\ClinicCare
+# Chạy trong thư mục dự án (thư mục chứa app.py)
+python -m venv venv
 
 # Kích hoạt môi trường ảo (trên Windows)
 .\venv\Scripts\activate
+```
+
+> Nếu đổi tên hoặc di chuyển thư mục dự án, hãy xóa `venv` và tạo lại.
+
+### 2. Cài thư viện và chạy
+
+```bash
+pip install -r requirements.txt
+python app.py
+```
+
+Mở http://127.0.0.1:5000. Lần chạy đầu tự tạo `instance/database.db` kèm dữ liệu mẫu.
+Tài khoản mẫu (mật khẩu `123`): `admin`, `patient1`, `dr_vanhung`.
+
+Có thể đặt biến môi trường `CLINICCARE_SECRET_KEY`; nếu không, ứng dụng tự sinh khóa và lưu ở `instance/secret_key`.
+
+### 3. Chạy kiểm thử
+
+```bash
+python -m pytest
 ```

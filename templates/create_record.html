@@ -13,6 +13,7 @@
     </div>
 
     <form method="POST" action="{{ url_for('create_medical_record', ap_id=ap.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="mb-3">
             <label for="diagnosis" class="form-label">Chẩn đoán <span class="text-danger">*</span></label>
             <textarea class="form-control" id="diagnosis" name="diagnosis" rows="5" required></textarea>

@@ -2,9 +2,10 @@
 {% block content %}
 <h3>Đăng ký</h3>
 <form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="mb-3">
     <label class="form-label">Họ và tên</label>
-    <input class="form-control" name="full_name">
+    <input class="form-control" name="full_name" required>
   </div>
   <div class="mb-3">
     <label class="form-label">Tên đăng nhập</label>

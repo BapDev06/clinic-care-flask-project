@@ -7,6 +7,7 @@
     <p>Chuyên khoa: {{ doctor.specialty }}</p>
 
     <form method="POST" action="{{ url_for('booking', doctor_id=doctor.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         
         <div class="mb-3">
             <label for="date" class="form-label">Chọn Ngày Khám</label>
@@ -40,7 +41,7 @@
 
         <div class="mb-4">
             <label for="note" class="form-label">Ghi chú (Triệu chứng hoặc Yêu cầu)</label>
-            <textarea class="form-control" id="note" name="note" rows="3"></textarea>
+            <textarea class="form-control" id="note" name="note" rows="3" maxlength="255"></textarea>
         </div>
 
         <button type="submit" class="btn btn-primary" {% if available_slots | length == 0 %}disabled{% endif %}>Xác nhận Đặt lịch</button>

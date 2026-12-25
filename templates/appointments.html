@@ -39,8 +39,14 @@
                     <td>
                         {% if user.role == 'doctor' %}
                             {% if ap.status == 'pending' %}
-                                <a href="{{ url_for('appointment_action', ap_id=ap.id, act='accept') }}" class="btn btn-sm btn-success me-1">Xác nhận</a>
-                                <a href="{{ url_for('appointment_action', ap_id=ap.id, act='reject') }}" class="btn btn-sm btn-danger">Từ chối</a>
+                                <form method="POST" action="{{ url_for('appointment_action', ap_id=ap.id, act='accept') }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-success">Xác nhận</button>
+                                </form>
+                                <form method="POST" action="{{ url_for('appointment_action', ap_id=ap.id, act='reject') }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-danger">Từ chối</button>
+                                </form>
                             
                             {% elif ap.status == 'accepted' %}
                                 {% if ap.record_id %}

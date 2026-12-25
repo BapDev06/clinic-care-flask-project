@@ -1,12 +1,7 @@
 from flask_sqlalchemy import SQLAlchemy
 
-try:
-    from app import db
-except ImportError:
-    db = SQLAlchemy() 
+db = SQLAlchemy()
 
-
-from app import db
 
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -15,29 +10,43 @@ class User(db.Model):
     full_name = db.Column(db.String(120))
     role = db.Column(db.String(20), default='patient')
 
+
 class Doctor(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
+    id = db.Column(db.Integer, db.ForeignKey('user.id'), primary_key=True)
     name = db.Column(db.String(120), nullable=False)
     specialty = db.Column(db.String(120))
+
 
 class Appointment(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     patient_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     doctor_id = db.Column(db.Integer, db.ForeignKey('doctor.id'), nullable=False)
-    time = db.Column(db.String(120), nullable=False)
+    time = db.Column(db.String(120), nullable=False)  # Định dạng 'YYYY-MM-DD HH:MM'
     note = db.Column(db.String(255))
     status = db.Column(db.String(20), default='pending')
+
+    patient = db.relationship('User', backref='appointments', lazy=True, foreign_keys=[patient_id])
+    doctor = db.relationship('Doctor', backref='appointments', lazy=True, foreign_keys=[doctor_id])
+
+
+# Chặn đặt trùng ở mức database: mỗi khung giờ của một bác sĩ chỉ có 1 lịch còn hiệu lực
+db.Index(
+    'uq_active_appointment_slot',
+    Appointment.doctor_id,
+    Appointment.time,
+    unique=True,
+    sqlite_where=Appointment.status.in_(['pending', 'accepted']),
+)
+
 
 class MedicalRecord(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     appointment_id = db.Column(db.Integer, db.ForeignKey('appointment.id'), unique=True, nullable=False)
     patient_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    doctor_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    
-    diagnosis = db.Column(db.Text, nullable=False) 
-    treatment = db.Column(db.Text)                
+    doctor_id = db.Column(db.Integer, db.ForeignKey('doctor.id'), nullable=False)
+    diagnosis = db.Column(db.Text, nullable=False)
+    treatment = db.Column(db.Text)
     date_created = db.Column(db.DateTime, default=db.func.current_timestamp())
-    
-    appointment = db.relationship('Appointment', backref=db.backref('record', uselist=False))
-    patient = db.relationship('User', foreign_keys=[patient_id], backref='medical_records')
-    doctor = db.relationship('User', foreign_keys=[doctor_id], backref='records_created')
+
+    patient = db.relationship('User', backref='medical_records', lazy=True, foreign_keys=[patient_id])
+    doctor = db.relationship('Doctor', backref='records_created', lazy=True, foreign_keys=[doctor_id])

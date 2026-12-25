@@ -10,6 +10,7 @@
     </div>
     <div class="card-body">
         <form method="POST" action="{{ url_for('admin_add_doctor') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="row g-3">
                 <div class="col-md-4">
                     <label for="username" class="form-label">Tên đăng nhập</label>

@@ -8,6 +8,7 @@
             <div class="col-md-4">
                 <h2 class="mb-4">Đăng nhập</h2>
                 <form method="POST" action="{{ url_for('login') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
                         <label for="username" class="form-label">Tên đăng nhập</label>
                         <input type="text" class="form-control" id="username" name="username" required>
