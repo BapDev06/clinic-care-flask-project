@@ -9,6 +9,17 @@
     <form method="POST" action="{{ url_for('booking', doctor_id=doctor.id) }}">
         
         <div class="mb-3">
+            <label for="date" class="form-label">Chọn Ngày Khám</label>
+            <input type="date" class="form-control" id="date" name="date_display" required 
+                   min="{{ today }}" value="{{ selected_date }}" 
+                   onchange="window.location.href = '{{ url_for('booking', doctor_id=doctor.id) }}?date=' + this.value;"> 
+            <small class="form-text text-muted">Chọn ngày để xem các khung giờ trống.</small>
+        </div>
+
+        <input type="hidden" name="date" value="{{ selected_date }}">
+
+
+        <div class="mb-3">
             <label for="time" class="form-label">Chọn Khung Giờ</label>
             
             <select class="form-select" id="time" name="time" required>
@@ -21,12 +32,18 @@
             </select>
         </div>
 
+        {% if available_slots | length == 0 %}
+        <div class="alert alert-warning">
+            Ngày {{ selected_date }} không còn khung giờ trống. Vui lòng chọn ngày khác.
+        </div>
+        {% endif %}
+
         <div class="mb-4">
             <label for="note" class="form-label">Ghi chú (Triệu chứng hoặc Yêu cầu)</label>
             <textarea class="form-control" id="note" name="note" rows="3"></textarea>
         </div>
 
-        <button type="submit" class="btn btn-primary">Xác nhận Đặt lịch</button>
+        <button type="submit" class="btn btn-primary" {% if available_slots | length == 0 %}disabled{% endif %}>Xác nhận Đặt lịch</button>
         <a href="{{ url_for('doctors') }}" class="btn btn-secondary">Quay lại</a>
 
     </form>

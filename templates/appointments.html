@@ -24,7 +24,7 @@
                 {% for ap in appts %} 
                 <tr>
                     <td>#{{ ap.id }}</td>
-                    <td>{{ ap.time }}</td>
+                    <td>{{ ap.display_time }}</td>
                     
                     {% if user.role == 'doctor' %}
                         <td>{{ ap.patient_info.full_name }}</td>
@@ -38,7 +38,6 @@
                     
                     <td>
                         {% if user.role == 'doctor' %}
-                            
                             {% if ap.status == 'pending' %}
                                 <a href="{{ url_for('appointment_action', ap_id=ap.id, act='accept') }}" class="btn btn-sm btn-success me-1">Xác nhận</a>
                                 <a href="{{ url_for('appointment_action', ap_id=ap.id, act='reject') }}" class="btn btn-sm btn-danger">Từ chối</a>

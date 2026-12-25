@@ -1,26 +1,12 @@
-# models.py
-# =============================================================
-# KHÔNG CÓ DÒNG from app import db NỮA
-# Sử dụng db được định nghĩa global trong app.py
-# =============================================================
-
 from flask_sqlalchemy import SQLAlchemy
-# Chúng ta sẽ sử dụng một đối tượng db placeholder TẠM THỜI cho linter
-# Hoặc, chỉ cần giả định db tồn tại và nó sẽ được resolve khi app.py chạy.
 
-# Để tránh lỗi, hãy làm như sau:
 try:
     from app import db
 except ImportError:
-    # Nếu Import vòng tròn vẫn xảy ra, chúng ta chỉ cần giả định
-    # rằng db được định nghĩa trong ngữ cảnh chạy.
-    # Trong môi trường Flask, nó thường tự resolve.
-    db = SQLAlchemy() # Dùng placeholder nếu cần thiết cho IDE
+    db = SQLAlchemy() 
 
-# =============================================================
-# CHỈ CẦN DÁN NỘI DUNG NÀY VÀO models.py
-# =============================================================
-from app import db # Thử lại lần cuối cùng với mã nguồn chuẩn này.
+
+from app import db
 
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
