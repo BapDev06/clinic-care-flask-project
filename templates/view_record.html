@@ -1,26 +1,24 @@
 {% extends 'base.html' %}
-{% block title %}Hồ sơ Bệnh án #{{ record.id }}{% endblock %}
+{% block title %}Hồ sơ bệnh án #{{ record.id }}{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-    <h2 class="mb-4 text-primary">Hồ sơ Bệnh án (Medical Record) #{{ record.id }}</h2>
-    <div class="card shadow-sm">
-        <div class="card-body">
-            <h5 class="card-title text-success">Thông tin cơ bản</h5>
-            <p><strong>Bệnh nhân:</strong> {{ record.patient.full_name }}</p>
-            <p><strong>Bác sĩ khám:</strong> {{ doctor_info.full_name }}</p>
-            <p><strong>Ngày tạo hồ sơ:</strong> {{ record.date_created.strftime('%d/%m/%Y %H:%M') }}</p>
-            <hr>
-            
-            <h5 class="card-title text-success">Chẩn đoán và Điều trị</h5>
-            <p><strong>Chẩn đoán:</strong></p>
-            <div class="alert alert-info">{{ record.diagnosis }}</div>
-            
-            <p><strong>Phương pháp điều trị / Đơn thuốc:</strong></p>
-            <div class="alert alert-warning">{{ record.treatment or 'Chưa có thông tin điều trị cụ thể.' }}</div>
-            
-            <a href="{{ url_for('my_appointments') }}" class="btn btn-secondary mt-3">Quay lại lịch hẹn</a>
-        </div>
-    </div>
+<div class="narrow">
+  <header class="page-head"><h1>Hồ sơ bệnh án #{{ record.id }}</h1></header>
+
+  <div class="panel">
+    <dl class="facts">
+      <div><dt>Bệnh nhân</dt><dd>{{ record.patient.full_name or record.patient.username }}</dd></div>
+      <div><dt>Bác sĩ khám</dt><dd>{{ record.doctor.name }}</dd></div>
+      <div><dt>Ngày tạo</dt><dd>{{ record.date_created.strftime('%H:%M %d/%m/%Y') }}</dd></div>
+    </dl>
+
+    <h2>Chẩn đoán</h2>
+    <p class="record-text">{{ record.diagnosis }}</p>
+
+    <h2>Điều trị, đơn thuốc</h2>
+    <p class="record-text">{{ record.treatment or 'Chưa có thông tin điều trị.' }}</p>
+
+    <a href="{{ url_for('my_appointments') }}" class="btn btn-quiet">Quay lại lịch hẹn</a>
+  </div>
 </div>
 {% endblock %}

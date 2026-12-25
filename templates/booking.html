@@ -1,52 +1,69 @@
 {% extends 'base.html' %}
+{% import '_macros.html' as ui %}
 {% block title %}Đặt lịch khám{% endblock %}
 
+{% macro slot_list(label, slots) %}
+{% if slots %}
+<p class="slot-group">{{ label }}</p>
+<div class="slots">
+  {% for slot in slots %}
+  <div>
+    <input type="radio" class="visually-hidden" name="time" id="slot-{{ slot }}" value="{{ slot }}" required>
+    <label for="slot-{{ slot }}">{{ slot }}</label>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endmacro %}
+
 {% block content %}
-<div class="container mt-4">
-    <h3>Đặt lịch khám với Bác sĩ {{ doctor.name }}</h3>
-    <p>Chuyên khoa: {{ doctor.specialty }}</p>
+<header class="page-head"><h1>Đặt lịch khám</h1></header>
 
-    <form method="POST" action="{{ url_for('booking', doctor_id=doctor.id) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        
-        <div class="mb-3">
-            <label for="date" class="form-label">Chọn Ngày Khám</label>
-            <input type="date" class="form-control" id="date" name="date_display" required 
-                   min="{{ today }}" value="{{ selected_date }}" 
-                   onchange="window.location.href = '{{ url_for('booking', doctor_id=doctor.id) }}?date=' + this.value;"> 
-            <small class="form-text text-muted">Chọn ngày để xem các khung giờ trống.</small>
-        </div>
+<div class="booking">
+  <form class="panel" method="POST" action="{{ url_for('booking', doctor_id=doctor.id) }}">
+    {{ ui.csrf() }}
+    <input type="hidden" name="date" value="{{ selected_date.isoformat() }}">
 
-        <input type="hidden" name="date" value="{{ selected_date }}">
+    <fieldset>
+      <legend>Ngày khám</legend>
+      <div class="day-strip">
+        {% for day in week %}
+        <a class="day {{ 'selected' if day == selected_date }}" {% if day == selected_date %}aria-current="date"{% endif %}
+           href="{{ url_for('booking', doctor_id=doctor.id, date=day.isoformat()) }}">{{ 'Hôm nay' if loop.first else day|weekday }}<b>{{ day.strftime('%d/%m') }}</b></a>
+        {% endfor %}
+      </div>
+      <div class="other-day">
+        <label for="date" class="muted">Ngày khác</label>
+        <input type="date" class="form-control" id="date" min="{{ week[0].isoformat() }}" value="{{ selected_date.isoformat() }}"
+               onchange="if (this.value) window.location.href = '{{ url_for('booking', doctor_id=doctor.id) }}?date=' + this.value;">
+      </div>
+    </fieldset>
 
+    <fieldset>
+      <legend>Giờ khám, {{ selected_date|weekday }} {{ selected_date.strftime('%d/%m/%Y') }}</legend>
+      {% if available_slots %}
+      {{ slot_list('Buổi sáng', available_slots|select('lt', '12:00')|list) }}
+      {{ slot_list('Buổi chiều', available_slots|select('ge', '12:00')|list) }}
+      {% else %}
+      <div class="alert alert-warning mb-0">Ngày này không còn khung giờ trống. Vui lòng chọn ngày khác.</div>
+      {% endif %}
+    </fieldset>
 
-        <div class="mb-3">
-            <label for="time" class="form-label">Chọn Khung Giờ</label>
-            
-            <select class="form-select" id="time" name="time" required>
-                <option value="">-- Chọn khung giờ --</option>
-                
-                {% for slot in available_slots %}
-                <option value="{{ slot }}">{{ slot }}</option>
-                {% endfor %}
-                
-            </select>
-        </div>
+    <div class="mb-4">
+      <label for="note" class="form-label">Triệu chứng hoặc yêu cầu (không bắt buộc)</label>
+      <textarea class="form-control" id="note" name="note" rows="3" maxlength="255"></textarea>
+    </div>
 
-        {% if available_slots | length == 0 %}
-        <div class="alert alert-warning">
-            Ngày {{ selected_date }} không còn khung giờ trống. Vui lòng chọn ngày khác.
-        </div>
-        {% endif %}
+    <button type="submit" class="btn btn-primary" {{ 'disabled' if not available_slots }}>Đặt lịch</button>
+    <a href="{{ url_for('doctors') }}" class="btn btn-quiet">Chọn bác sĩ khác</a>
+  </form>
 
-        <div class="mb-4">
-            <label for="note" class="form-label">Ghi chú (Triệu chứng hoặc Yêu cầu)</label>
-            <textarea class="form-control" id="note" name="note" rows="3" maxlength="255"></textarea>
-        </div>
-
-        <button type="submit" class="btn btn-primary" {% if available_slots | length == 0 %}disabled{% endif %}>Xác nhận Đặt lịch</button>
-        <a href="{{ url_for('doctors') }}" class="btn btn-secondary">Quay lại</a>
-
-    </form>
+  <aside class="panel doctor">
+    <span class="icon-tile"><i class="fas {{ doctor.specialty|specialty_icon }}" aria-hidden="true"></i></span>
+    <div>
+      <h3>{{ doctor.name }}</h3>
+      <p>{{ doctor.specialty }}</p>
+    </div>
+  </aside>
 </div>
 {% endblock %}

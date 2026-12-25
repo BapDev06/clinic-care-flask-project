@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% import '_macros.html' as ui %}
+{% block title %}Quản lý lịch hẹn{% endblock %}
+
+{% macro tab(value, label, count) %}
+{% set args = dict(filters, status=value or none) %}
+<a class="{{ 'active' if filters.get('status', '') == value }}" href="{{ url_for('admin_appointments', **args) }}">{{ label }} ({{ count }})</a>
+{% endmacro %}
+
+{% block content %}
+<header class="page-head"><h1>Quản lý lịch hẹn</h1></header>
+
+<nav class="tabs" aria-label="Lọc theo trạng thái">
+  {{ tab('', 'Tất cả', status_counts.values()|sum) }}
+  {% for value, label in status_labels.items() %}{{ tab(value, label, status_counts.get(value, 0)) }}{% endfor %}
+</nav>
+
+<form class="panel filters" method="GET" action="{{ url_for('admin_appointments') }}">
+  {% if filters.status %}<input type="hidden" name="status" value="{{ filters.status }}">{% endif %}
+  <div class="grow">
+    <label for="q" class="form-label">Bệnh nhân</label>
+    <input type="search" class="form-control" id="q" name="q" value="{{ filters.q or '' }}" placeholder="Họ tên hoặc tên đăng nhập">
+  </div>
+  <div class="field">
+    <label for="doctor_id" class="form-label">Bác sĩ</label>
+    <select class="form-select" id="doctor_id" name="doctor_id">
+      <option value="">Tất cả</option>
+      {% for d in doctors %}
+      <option value="{{ d.id }}" {{ 'selected' if d.id == filters.doctor_id }}>{{ d.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="date" class="form-label">Ngày khám</label>
+    <input type="date" class="form-control" id="date" name="date" value="{{ filters.date or '' }}">
+  </div>
+  <button class="btn btn-primary">Lọc</button>
+  {% if filters %}<a class="btn btn-quiet" href="{{ url_for('admin_appointments') }}">Xóa lọc</a>{% endif %}
+</form>
+
+{% if page.items %}
+<div class="panel table-panel">
+  <table class="table">
+    <thead><tr><th>Thời gian</th><th>Bệnh nhân</th><th>Bác sĩ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+    <tbody>
+      {% set here = request.full_path %}
+      {% for ap in page.items %}
+      <tr>
+        <td class="nowrap"><strong>{{ ap.starts_at.strftime('%H:%M') }}</strong><br><span class="muted">{{ ap.starts_at.strftime('%d/%m/%Y') }}</span></td>
+        <td><strong>{{ ap.patient.full_name or ap.patient.username }}</strong>{% if ap.note %}<span class="note">{{ ap.note }}</span>{% endif %}</td>
+        <td>{{ ap.doctor.name }}<br><span class="muted">{{ ap.doctor.specialty }}</span></td>
+        <td>{{ ui.status(ap.status) }}</td>
+        <td>
+          <div class="actions">
+            {% if ap.status == 'pending' %}
+            {{ ui.post_button(url_for('appointment_action', ap_id=ap.id, act='accept'), 'Xác nhận', 'btn-primary', next=here) }}
+            {{ ui.post_button(url_for('appointment_action', ap_id=ap.id, act='reject'), 'Từ chối', 'btn-danger-quiet', next=here, confirm='Từ chối lịch hẹn này?') }}
+            {% elif ap.status == 'accepted' %}
+            {{ ui.post_button(url_for('cancel_appointment', ap_id=ap.id), 'Hủy lịch', 'btn-danger-quiet', next=here, confirm='Hủy lịch hẹn đã xác nhận này?') }}
+            {% elif ap.record %}
+            <a href="{{ url_for('view_medical_record', record_id=ap.record.id) }}" class="btn btn-sm btn-quiet">Xem hồ sơ</a>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page.pages > 1 %}
+<nav class="d-flex justify-content-between align-items-center mt-3" aria-label="Phân trang">
+  <span class="muted">Trang {{ page.page }}/{{ page.pages }}, {{ page.total }} lịch hẹn</span>
+  <div class="actions">
+    {% if page.has_prev %}<a class="btn btn-sm btn-quiet" href="{{ url_for('admin_appointments', page=page.prev_num, **filters) }}">Trang trước</a>{% endif %}
+    {% if page.has_next %}<a class="btn btn-sm btn-quiet" href="{{ url_for('admin_appointments', page=page.next_num, **filters) }}">Trang sau</a>{% endif %}
+  </div>
+</nav>
+{% endif %}
+{% else %}
+<div class="panel empty">
+  <h2>Không có lịch hẹn nào</h2>
+  <p>{{ 'Không có lịch hẹn khớp với bộ lọc.' if filters else 'Lịch hẹn của bệnh nhân sẽ hiện ở đây.' }}</p>
+</div>
+{% endif %}
+{% endblock %}

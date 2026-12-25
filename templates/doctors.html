@@ -1,19 +1,50 @@
 {% extends 'base.html' %}
+{% block title %}Bác sĩ{% endblock %}
+
 {% block content %}
-<h3>Danh sách bác sĩ</h3>
-<div class="row">
+<header class="page-head">
+  <h1>Bác sĩ</h1>
+  <p>{{ doctors|length }} bác sĩ{% if q or specialty %} phù hợp{% endif %}</p>
+</header>
+
+<form class="panel filters" method="GET" action="{{ url_for('doctors') }}">
+  <div class="grow">
+    <label for="q" class="form-label">Tên bác sĩ hoặc chuyên khoa</label>
+    <input type="search" class="form-control" id="q" name="q" value="{{ q }}" placeholder="Ví dụ: Hùng, da liễu">
+  </div>
+  <div class="field">
+    <label for="specialty" class="form-label">Chuyên khoa</label>
+    <select class="form-select" id="specialty" name="specialty" onchange="this.form.submit()">
+      <option value="">Tất cả</option>
+      {% for name in specialties %}
+      <option {{ 'selected' if name == specialty }}>{{ name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-primary">Tìm</button>
+  {% if q or specialty %}<a class="btn btn-quiet" href="{{ url_for('doctors') }}">Xóa lọc</a>{% endif %}
+</form>
+
+{% if doctors %}
+<div class="doctor-grid">
   {% for d in doctors %}
-  <div class="col-md-6">
-    <div class="card mb-3">
-      <div class="card-body">
-        <h5 class="card-title">{{ d.name }}</h5>
-        <p class="card-text">Chuyên khoa: {{ d.specialty }}</p>
-        {% if user.role == 'patient' %}
-        <a href="{{ url_for('booking', doctor_id=d.id) }}" class="btn btn-primary">Đặt lịch</a>
-        {% endif %}
-      </div>
+  <div class="panel doctor">
+    <span class="icon-tile"><i class="fas {{ d.specialty|specialty_icon }}" aria-hidden="true"></i></span>
+    <div>
+      <h3>{{ d.name }}</h3>
+      <p>{{ d.specialty }}</p>
     </div>
+    {% if user.role == 'patient' %}
+    <a href="{{ url_for('booking', doctor_id=d.id) }}" class="btn btn-primary">Đặt lịch</a>
+    {% endif %}
   </div>
   {% endfor %}
 </div>
+{% else %}
+<div class="panel empty">
+  <h2>Không tìm thấy bác sĩ phù hợp</h2>
+  <p>Thử từ khóa ngắn hơn hoặc chọn chuyên khoa khác.</p>
+  <a class="btn btn-quiet" href="{{ url_for('doctors') }}">Xem tất cả bác sĩ</a>
+</div>
+{% endif %}
 {% endblock %}

@@ -1,59 +1,57 @@
 {% extends 'base.html' %}
-{% block title %}Trang Chủ Hệ Thống{% endblock %}
+{% import '_macros.html' as ui %}
+{% block title %}Trang chủ{% endblock %}
 
 {% block content %}
-<div class="container">
-    
-    <div class="hero-section text-center">
-        <h1 class="mb-3">Chăm Sóc Sức Khỏe Toàn Diện, Tận Tâm</h1>
-        <p class="lead mb-4">Đặt lịch khám với đội ngũ 10 bác sĩ chuyên khoa hàng đầu của chúng tôi một cách dễ dàng và nhanh chóng.</p>
-        
-        {% if not user %}
-        <a href="{{ url_for('register') }}" class="btn btn-cta btn-lg me-3">Đăng Ký Ngay</a>
-        {% endif %}
-        
-        <a href="{{ url_for('doctors') }}" class="btn btn-light btn-lg">Xem Bác Sĩ</a> 
+<section class="hero">
+  <div class="hero-text">
+    <h1>Đặt lịch khám đúng bác sĩ, đúng giờ còn trống</h1>
+    <p>{{ doctor_count }} bác sĩ thuộc {{ specialties|length }} chuyên khoa. Chọn ngày, chọn giờ và theo dõi xác nhận trên hệ thống.</p>
+    <div class="hero-actions">
+      <a href="{{ url_for('doctors') }}" class="btn btn-light btn-lg">Tìm bác sĩ</a>
+      {% if not user %}
+      <a href="{{ url_for('register') }}" class="btn btn-outline-light btn-lg">Tạo tài khoản</a>
+      {% endif %}
     </div>
+  </div>
+  <img src="{{ url_for('static', filename='img/hospital_40.jpg') }}" alt="Tòa nhà bệnh viện nhìn từ trên cao">
+</section>
 
-    <div class="row text-center mt-5">
-        <div class="col-md-4">
-            <h3 class="text-primary">10+</h3>
-            <p class="text-muted">Chuyên khoa đa dạng</p>
-        </div>
-        <div class="col-md-4">
-            <h3 class="text-primary">Minh Bạch</h3>
-            <p class="text-muted">Xem lịch trống, không đặt lịch trùng</p>
-        </div>
-        <div class="col-md-4">
-            <h3 class="text-primary">Hồ sơ Điện tử</h3>
-            <p class="text-muted">Lưu trữ chẩn đoán an toàn</p>
-        </div>
-    </div>
-    
-    <hr class="my-5">
-          
-    <div class="text-center">
-    <img src="{{ url_for('static', filename='img/hospital_40.jpg') }}" 
-         alt="Ảnh tòa nhà bệnh viện lớn hiện đại" 
-         class="hospital-image">
-    </div>
-    {# <--- THẺ DIV BỊ LỖI ĐÃ ĐƯỢC DỜI LÊN ĐÚNG VỊ TRÍ, KHÔNG BỊ CẮT NGANG CODE #}
-
-    <h2 class="text-center mt-5 mb-4 text-secondary">Các Dịch Vụ Nổi Bật Của Chúng Tôi</h2>
-    <div class="row mb-5">
-        <div class="col-md-6">
-            <div class="card p-3 h-100 shadow-sm">
-                <h4 class="card-title text-success">Đăng Ký Nhanh Chóng</h4>
-                <p class="card-text">Hệ thống cho phép tạo tài khoản và đặt lịch chỉ trong vài phút, giúp bạn tiết kiệm tối đa thời gian chờ đợi tại quầy.</p>
-            </div>
-        </div>
-        <div class="col-md-6">
-            <div class="card p-3 h-100 shadow-sm">
-                <h4 class="card-title text-success">Đội Ngũ Chuyên Gia</h4>
-                <p class="card-text">Với 10 chuyên khoa khác nhau, từ Nhi khoa đến Sản Phụ khoa, bạn luôn tìm được bác sĩ phù hợp với nhu cầu của mình.</p>
-            </div>
-        </div>
-    </div>
-
+{% if next_appointment %}
+<div class="panel notice">
+  <div>
+    <strong>Lịch khám sắp tới: {{ next_appointment.starts_at.strftime('%H:%M') }}, {{ next_appointment.starts_at|weekday }} {{ next_appointment.starts_at.strftime('%d/%m/%Y') }}</strong>
+    <span class="muted">{{ next_appointment.doctor.name }}, {{ next_appointment.doctor.specialty }}</span>
+    {{ ui.status(next_appointment.status) }}
+  </div>
+  <a href="{{ url_for('my_appointments') }}" class="btn btn-quiet">Xem lịch của tôi</a>
 </div>
+{% elif pending_count %}
+<div class="panel notice">
+  <strong>Có {{ pending_count }} lịch hẹn đang chờ xác nhận</strong>
+  {% if user.role == 'admin' %}
+  <a href="{{ url_for('admin_appointments', status='pending') }}" class="btn btn-primary">Xử lý ngay</a>
+  {% else %}
+  <a href="{{ url_for('my_appointments') }}" class="btn btn-primary">Xử lý ngay</a>
+  {% endif %}
+</div>
+{% endif %}
+
+<section class="section">
+  <h2>Chọn theo chuyên khoa</h2>
+  <div class="specialty-grid">
+    {% for name in specialties %}
+    <a class="specialty" href="{{ url_for('doctors', specialty=name) }}"><i class="fas {{ name|specialty_icon }}" aria-hidden="true"></i>{{ name }}</a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <h2>Quy trình khám</h2>
+  <ol class="steps">
+    <li><h3>Đặt lịch</h3><p>Chọn bác sĩ và một khung giờ còn trống trong ngày.</p></li>
+    <li><h3>Bác sĩ xác nhận</h3><p>Theo dõi trạng thái ở mục Lịch của tôi, có thể hủy trước giờ khám.</p></li>
+    <li><h3>Khám và nhận hồ sơ</h3><p>Xem lại chẩn đoán và đơn thuốc bất cứ lúc nào.</p></li>
+  </ol>
+</section>
 {% endblock %}

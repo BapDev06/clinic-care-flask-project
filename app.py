@@ -4,9 +4,10 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 import os
 import secrets
+import unicodedata
 from datetime import datetime, timedelta, date
 
-from models import db, User, Doctor, Appointment, MedicalRecord
+from models import db, User, Doctor, Appointment, MedicalRecord, ACTIVE_STATUSES, STATUS_LABELS
 
 
 # ======================= KHỞI TẠO APP VÀ DB =======================
@@ -108,7 +109,7 @@ def get_available_slots(doctor_id, day):
 
     booked = Appointment.query.filter(
         Appointment.doctor_id == doctor_id,
-        Appointment.status.in_(['pending', 'accepted']),
+        Appointment.status.in_(ACTIVE_STATUSES),
         Appointment.time.like(f'{day.isoformat()}%')
     ).all()
     booked_slots = {ap.time.split()[-1] for ap in booked}
@@ -120,11 +121,74 @@ def current_user():
         return db.session.get(User, uid)
     return None
 
+def normalize(text):
+    """Chữ thường, bỏ dấu tiếng Việt, để tìm 'hung' vẫn ra 'Hùng'."""
+    text = unicodedata.normalize('NFD', (text or '').lower().replace('đ', 'd'))
+    return ' '.join(''.join(ch for ch in text if not unicodedata.combining(ch)).split())
+
+def get_specialties():
+    rows = db.session.query(Doctor.specialty).distinct()
+    return sorted({name for (name,) in rows if name}, key=normalize)
+
+def login_required_redirect(message):
+    """Chuyển sang trang đăng nhập và nhớ trang đang xem để quay lại sau."""
+    if request.method == 'GET':
+        session['next_url'] = request.full_path.rstrip('?')
+    flash(message, 'warning')
+    return redirect(url_for('login'))
+
+def back_to_appointments(user):
+    """Quay về danh sách lịch hẹn; với admin thì giữ nguyên bộ lọc đang dùng."""
+    if user.role != 'admin':
+        return redirect(url_for('my_appointments'))
+    list_url = url_for('admin_appointments')
+    next_url = request.form.get('next', '')
+    return redirect(next_url if next_url.startswith(list_url + '?') else list_url)
+
+WEEKDAYS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật']
+SPECIALTY_ICONS = {
+    'nhi khoa': 'fa-baby',
+    'da lieu': 'fa-hand-dots',
+    'rang - ham - mat': 'fa-tooth',
+    'ngoai tong quat': 'fa-bandage',
+    'tai mui hong': 'fa-ear-listen',
+    'mat': 'fa-eye',
+    'co xuong khop': 'fa-bone',
+    'san phu khoa': 'fa-person-pregnant',
+    'tieu hoa': 'fa-bowl-food',
+}
+
+@app.template_filter('weekday')
+def weekday(value):
+    return WEEKDAYS[value.weekday()]
+
+@app.template_filter('specialty_icon')
+def specialty_icon(name):
+    return SPECIALTY_ICONS.get(normalize(name), 'fa-stethoscope')
+
+app.jinja_env.globals['status_labels'] = STATUS_LABELS
+
 # ======================= ROUTES =======================
 @app.route('/')
 def home():
     user = current_user()
-    return render_template('home.html', user=user)
+    next_appointment = None
+    pending_count = 0
+    if user and user.role == 'patient':
+        next_appointment = Appointment.query.filter(
+            Appointment.patient_id == user.id,
+            Appointment.status.in_(ACTIVE_STATUSES),
+            Appointment.time > datetime.now().strftime('%Y-%m-%d %H:%M')
+        ).order_by(Appointment.time.asc()).first()
+    elif user:
+        pending = Appointment.query.filter_by(status='pending')
+        if user.role == 'doctor':
+            pending = pending.filter_by(doctor_id=user.id)
+        pending_count = pending.count()
+
+    return render_template('home.html', user=user, specialties=get_specialties(),
+                           doctor_count=Doctor.query.count(),
+                           next_appointment=next_appointment, pending_count=pending_count)
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -155,13 +219,13 @@ def login():
         if u and check_password_hash(u.password, password):
             session['user_id'] = u.id
             flash('Đăng nhập thành công', 'success')
-            return redirect(url_for('home'))
+            return redirect(session.pop('next_url', None) or url_for('home'))
         flash('Sai tên đăng nhập hoặc mật khẩu', 'danger')
     return render_template('login.html')
 
 @app.route('/logout')
 def logout():
-    session.pop('user_id', None)
+    session.clear()
     flash('Đã đăng xuất', 'info')
     return redirect(url_for('home'))
 
@@ -169,18 +233,26 @@ def logout():
 def doctors():
     user = current_user()
     if not user:
-        flash('Vui lòng đăng nhập để xem danh sách bác sĩ và đặt lịch.', 'warning')
-        return redirect(url_for('login'))
-        
-    doctors = Doctor.query.all()
-    return render_template('doctors.html', doctors=doctors, user=user)
+        return login_required_redirect('Vui lòng đăng nhập để xem danh sách bác sĩ và đặt lịch.')
+
+    q = request.args.get('q', '').strip()
+    specialty = request.args.get('specialty', '')
+
+    doctors = Doctor.query.order_by(Doctor.id).all()
+    if specialty:
+        doctors = [d for d in doctors if d.specialty == specialty]
+    if q:
+        # Lọc bằng Python vì LIKE của SQLite không bỏ được dấu tiếng Việt
+        doctors = [d for d in doctors if normalize(q) in normalize(f'{d.name} {d.specialty}')]
+
+    return render_template('doctors.html', doctors=doctors, user=user, q=q,
+                           specialty=specialty, specialties=get_specialties())
 
 @app.route('/booking/<int:doctor_id>', methods=['GET', 'POST'])
 def booking(doctor_id):
     user = current_user()
     if not user:
-        flash('Bạn cần đăng nhập để đặt lịch', 'warning')
-        return redirect(url_for('login'))
+        return login_required_redirect('Bạn cần đăng nhập để đặt lịch')
     if user.role != 'patient':
         flash('Chỉ tài khoản bệnh nhân mới đặt được lịch khám.', 'warning')
         return redirect(url_for('doctors'))
@@ -188,9 +260,14 @@ def booking(doctor_id):
     doctor = db.get_or_404(Doctor, doctor_id)
 
     # request.values gồm cả query string (?date=...) và dữ liệu form
-    date_str = request.values.get('date')
+    date_str = request.values.get('date', '')
+    week = [date.today() + timedelta(days=i) for i in range(7)]
     try:
-        selected_date = datetime.strptime(date_str, '%Y-%m-%d').date() if date_str else date.today()
+        if not date_str and request.method == 'GET':
+            # Chưa chọn ngày: mở sẵn ngày gần nhất còn chỗ
+            selected_date = next((d for d in week if get_available_slots(doctor.id, d)), week[0])
+        else:
+            selected_date = datetime.strptime(date_str, '%Y-%m-%d').date()
     except ValueError:
         flash('Ngày khám không hợp lệ.', 'danger')
         return redirect(url_for('booking', doctor_id=doctor.id))
@@ -230,41 +307,44 @@ def booking(doctor_id):
                            doctor=doctor,
                            user=user,
                            available_slots=available_slots,
-                           selected_date=selected_date.isoformat(),
-                           today=date.today().isoformat())
+                           selected_date=selected_date,
+                           week=week)
 
 @app.route('/my_appointments')
 def my_appointments():
     user = current_user()
     if not user:
-        flash('Bạn cần đăng nhập', 'warning')
-        return redirect(url_for('login'))
-    
-    if user.role == 'doctor':
-        appts = Appointment.query.filter_by(doctor_id=user.id).order_by(Appointment.time.asc()).all()
+        return login_required_redirect('Bạn cần đăng nhập')
+    if user.role == 'admin':
+        return redirect(url_for('admin_appointments'))
+
+    owner = Appointment.doctor_id if user.role == 'doctor' else Appointment.patient_id
+    appts = Appointment.query.filter(owner == user.id).order_by(Appointment.time.asc()).all()
+
+    return render_template('appointments.html', user=user,
+                           active=[ap for ap in appts if ap.is_active],
+                           history=[ap for ap in reversed(appts) if not ap.is_active])
+
+@app.route('/appointment/<int:ap_id>/cancel', methods=['POST'])
+def cancel_appointment(ap_id):
+    """Bệnh nhân hủy lịch của mình trước giờ khám; admin hủy được mọi lịch còn hiệu lực."""
+    user = current_user()
+    if not user:
+        return login_required_redirect('Bạn cần đăng nhập')
+
+    ap = db.get_or_404(Appointment, ap_id)
+    is_owner = user.role == 'patient' and ap.patient_id == user.id
+    if not (is_owner or user.role == 'admin'):
+        flash('Bạn không có quyền hủy lịch hẹn này.', 'danger')
+    elif not ap.is_active:
+        flash('Lịch hẹn này đã kết thúc, không thể hủy.', 'warning')
+    elif is_owner and ap.is_past:
+        flash('Đã qua giờ khám, không thể hủy lịch hẹn này.', 'warning')
     else:
-        appts = Appointment.query.filter_by(patient_id=user.id).order_by(Appointment.time.asc()).all()
-
-    for ap in appts:
-        # Lấy hồ sơ gần nhất (chỉ cần 1 hồ sơ để xem nút Xem Hồ sơ)
-        record = MedicalRecord.query.filter_by(appointment_id=ap.id).first()
-        
-        ap.has_record = bool(record)
-        ap.record_id = record.id if record else None
-        
-        try:
-            dt_obj = datetime.strptime(ap.time, '%Y-%m-%d %H:%M')
-            ap.display_time = dt_obj.strftime('%H:%M %d/%m/%Y') 
-        except ValueError:
-            ap.display_time = ap.time
-        
-        if user.role == 'doctor':
-            ap.patient_info = db.session.get(User, ap.patient_id)
-        else: # patient
-            ap.doctor_profile = db.session.get(Doctor, ap.doctor_id)
-            ap.doctor_user = db.session.get(User, ap.doctor_id)
-
-    return render_template('appointments.html', appts=appts, user=user)
+        ap.status = 'cancelled'
+        db.session.commit()
+        flash('Đã hủy lịch hẹn.', 'info')
+    return back_to_appointments(user)
 
 # ================= ADMIN ROUTES =================
 @app.route('/admin')
@@ -275,11 +355,49 @@ def admin_page():
         return redirect(url_for('home'))
         
     users = User.query.all()
-    appts = Appointment.query.all()
     doctors = Doctor.query.all()
     user_map = {u.id: u.username for u in users}
-    
-    return render_template('admin.html', users=users, appts=appts, doctors=doctors, user_map=user_map, user=user)
+
+    return render_template('admin.html', doctors=doctors, user_map=user_map, user=user,
+                           patient_count=sum(u.role == 'patient' for u in users),
+                           status_counts=count_by_status(),
+                           specialties=get_specialties())
+
+def count_by_status():
+    rows = db.session.query(Appointment.status, db.func.count()).group_by(Appointment.status)
+    return dict(rows.all())
+
+@app.route('/admin/appointments')
+def admin_appointments():
+    user = current_user()
+    if not user or user.role != 'admin':
+        flash('Không có quyền truy cập', 'danger')
+        return redirect(url_for('home'))
+
+    filters = {
+        'status': request.args.get('status', ''),
+        'doctor_id': request.args.get('doctor_id', type=int),
+        'date': request.args.get('date', ''),
+        'q': request.args.get('q', '').strip(),
+    }
+    query = db.select(Appointment)
+    if filters['status']:
+        query = query.where(Appointment.status == filters['status'])
+    if filters['doctor_id']:
+        query = query.where(Appointment.doctor_id == filters['doctor_id'])
+    if filters['date']:
+        query = query.where(Appointment.time.startswith(filters['date'], autoescape=True))
+    if filters['q']:
+        patient_ids = [u.id for u in User.query.filter_by(role='patient')
+                       if normalize(filters['q']) in normalize(f'{u.full_name} {u.username}')]
+        query = query.where(Appointment.patient_id.in_(patient_ids))
+
+    page = db.paginate(query.order_by(Appointment.time.desc(), Appointment.id.desc()),
+                       per_page=20, error_out=False)
+    return render_template('admin_appointments.html', user=user, page=page,
+                           filters={k: v for k, v in filters.items() if v},
+                           doctors=Doctor.query.order_by(Doctor.name).all(),
+                           status_counts=count_by_status())
 
 @app.route('/admin/doctors/add', methods=['POST'])
 def admin_add_doctor():
@@ -347,7 +465,7 @@ def appointment_action(ap_id, act):
     
     if ap.status != 'pending':
         flash('Lịch hẹn này đã được xử lý, không thể thay đổi.', 'warning')
-        return redirect(url_for('admin_page' if user.role == 'admin' else 'my_appointments'))
+        return back_to_appointments(user)
 
     if act == 'accept':
         ap.status = 'accepted'
@@ -361,10 +479,7 @@ def appointment_action(ap_id, act):
 
     db.session.commit()
     
-    if user.role == 'admin':
-        return redirect(url_for('admin_page'))
-    else:
-        return redirect(url_for('my_appointments'))
+    return back_to_appointments(user)
 
 # ================= MEDICAL RECORD ROUTES =================
 @app.route('/record/create/<int:ap_id>', methods=['GET', 'POST'])
@@ -418,11 +533,9 @@ def create_medical_record(ap_id):
 def view_medical_record(record_id):
     user = current_user()
     if not user:
-        flash('Bạn cần đăng nhập.', 'warning')
-        return redirect(url_for('login'))
+        return login_required_redirect('Bạn cần đăng nhập.')
 
     record = db.get_or_404(MedicalRecord, record_id)
-    doctor_info = db.session.get(User, record.doctor_id)
 
     is_patient = user.id == record.patient_id and user.role == 'patient'
     is_doctor = user.id == record.doctor_id and user.role == 'doctor'
@@ -432,10 +545,10 @@ def view_medical_record(record_id):
         flash('Không có quyền xem hồ sơ này.', 'danger')
         return redirect(url_for('home'))
         
-    return render_template('view_record.html', record=record, doctor_info=doctor_info, user=user)
+    return render_template('view_record.html', record=record, user=user)
 
 # ======================= RUN APP =======================
 if __name__ == "__main__":
     with app.app_context():
         init_db()
-    app.run(debug=True, use_reloader=False)
+    app.run(debug=True)

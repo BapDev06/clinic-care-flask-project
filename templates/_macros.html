@@ -1,0 +1,12 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro status(value) %}<span class="status status-{{ value }}">{{ status_labels.get(value, value) }}</span>{% endmacro %}
+
+{# Nút gửi POST. `next` để admin quay về đúng bộ lọc, `confirm` là câu hỏi xác nhận trước khi gửi #}
+{% macro post_button(url, label, style='btn-quiet', next='', confirm='') %}
+<form method="POST" action="{{ url }}"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>
+  {{ csrf() }}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  <button type="submit" class="btn btn-sm {{ style }}">{{ label }}</button>
+</form>
+{% endmacro %}

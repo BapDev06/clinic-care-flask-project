@@ -1,31 +1,31 @@
-{% extends "base.html" %} 
-{% block title %}Tạo Hồ sơ Bệnh án{% endblock %}
+{% extends "base.html" %}
+{% import '_macros.html' as ui %}
+{% block title %}Tạo hồ sơ bệnh án{% endblock %}
 
 {% block content %}
-<div class="container mt-5">
-    <h2 class="mb-4">Tạo Hồ sơ Bệnh án cho Lịch hẹn #{{ ap.id }}</h2>
-    
-    <div class="card bg-light p-3 mb-4">
-        <h5>Thông tin Bệnh nhân</h5>
-        <p><strong>Tên:</strong> {{ patient.full_name }}</p>
-        <p><strong>Thời gian hẹn:</strong> {{ ap.time }}</p>
-        <p><strong>Ghi chú từ Bệnh nhân:</strong> {{ ap.note | default('Không có ghi chú', true) }}</p>
-    </div>
+<div class="narrow">
+  <header class="page-head"><h1>Tạo hồ sơ bệnh án</h1></header>
+
+  <div class="panel">
+    <dl class="facts">
+      <div><dt>Bệnh nhân</dt><dd>{{ patient.full_name or patient.username }}</dd></div>
+      <div><dt>Thời gian hẹn</dt><dd>{{ ap.starts_at.strftime('%H:%M %d/%m/%Y') }}</dd></div>
+      <div><dt>Ghi chú của bệnh nhân</dt><dd>{{ ap.note or 'Không có' }}</dd></div>
+    </dl>
 
     <form method="POST" action="{{ url_for('create_medical_record', ap_id=ap.id) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="mb-3">
-            <label for="diagnosis" class="form-label">Chẩn đoán <span class="text-danger">*</span></label>
-            <textarea class="form-control" id="diagnosis" name="diagnosis" rows="5" required></textarea>
-        </div>
-        
-        <div class="mb-4">
-            <label for="treatment" class="form-label">Phương pháp điều trị / Đơn thuốc</label>
-            <textarea class="form-control" id="treatment" name="treatment" rows="5"></textarea>
-        </div>
-        
-        <button type="submit" class="btn btn-primary">Lưu Hồ sơ Bệnh án</button>
-        <a href="{{ url_for('my_appointments') }}" class="btn btn-secondary">Quay lại</a>
+      {{ ui.csrf() }}
+      <div class="mb-3">
+        <label for="diagnosis" class="form-label">Chẩn đoán</label>
+        <textarea class="form-control" id="diagnosis" name="diagnosis" rows="4" required></textarea>
+      </div>
+      <div class="mb-4">
+        <label for="treatment" class="form-label">Điều trị, đơn thuốc (không bắt buộc)</label>
+        <textarea class="form-control" id="treatment" name="treatment" rows="5"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">Lưu hồ sơ</button>
+      <a href="{{ url_for('my_appointments') }}" class="btn btn-quiet">Quay lại</a>
     </form>
+  </div>
 </div>
 {% endblock %}

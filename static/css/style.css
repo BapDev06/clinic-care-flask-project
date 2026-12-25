@@ -1,165 +1,329 @@
-/* static/css/style.css - MÃ NGUỒN HOÀN CHỈNH */
-
 /* =================================
-   1. STICKY FOOTER & BASE STYLES
+   1. BIẾN MÀU & NỀN TẢNG
    ================================= */
-html {
-    /* Đảm bảo chiều cao của html/body là 100% để Sticky Footer hoạt động */
-    height: 100%; 
+:root {
+    --ink: #14302c;
+    --muted: #56706b;
+    --line: #d8e4e1;
+    --bg: #f3f7f6;
+    --surface: #ffffff;
+    --brand: #0b6b5d;
+    --brand-dark: #084f45;
+    --brand-tint: #e2f1ed;
+    --cross: #d24343;
+    --radius: 10px;
+
+    --bs-body-font-family: 'Be Vietnam Pro', 'Segoe UI', Tahoma, sans-serif;
+    --bs-body-color: var(--ink);
+    --bs-body-bg: var(--bg);
+    --bs-border-color: var(--line);
+    --bs-link-color-rgb: 11, 107, 93;
+    --bs-link-hover-color-rgb: 8, 79, 69;
 }
 
 body {
-    background-color: #f8f9fa; /* Màu nền trắng tiêu chuẩn */
-    /* XÓA TẤT CẢ CÁC DÒNG background-image, background-size, v.v., KHỎI BODY */
-    padding-bottom: 0;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    margin: 0;
-}
-
-.wrapper {
-    /* Đây là class được thêm vào <body> để kích hoạt Flexbox cho Sticky Footer */
-    min-height: 100vh; 
+    min-height: 100vh;
     display: flex;
     flex-direction: column;
 }
 
-.content-wrapper {
-    /* Cho phép phần nội dung chính giãn nở để đẩy footer xuống */
-    flex: 1 0 auto;
-    
-    /* ĐẢM BẢO KHÔNG CÓ MÀU NỀN TRẮNG NÀO CHẶN ẢNH NỀN BODY */
-    background-color: transparent !important; 
-}
+main { flex: 1 0 auto; padding: 2rem 0 4rem; }
+.container { max-width: 1120px; }
 
+h1, h2, h3 { font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+h1 { font-size: 1.75rem; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1rem; margin: 0; }
+.muted { color: var(--muted); }
+
+:focus-visible { outline: 3px solid rgba(11, 107, 93, .45); outline-offset: 2px; }
+
+.page-head { margin-bottom: 1.5rem; }
+.page-head h1 { margin: 0; }
+.page-head p { margin: .25rem 0 0; color: var(--muted); }
+
+.section { margin-top: 2.5rem; }
+.section > h2 { margin-bottom: 1rem; }
 
 /* =================================
-   2. NAVBAR & HEADER
+   2. NÚT, FORM, KHUNG NỘI DUNG
    ================================= */
-.navbar-brand {
+.btn {
+    --bs-btn-border-radius: 8px;
+    --bs-btn-font-weight: 600;
+    white-space: nowrap;
+}
+.btn-primary {
+    --bs-btn-bg: var(--brand);
+    --bs-btn-border-color: var(--brand);
+    --bs-btn-hover-bg: var(--brand-dark);
+    --bs-btn-hover-border-color: var(--brand-dark);
+    --bs-btn-active-bg: var(--brand-dark);
+    --bs-btn-active-border-color: var(--brand-dark);
+    --bs-btn-disabled-bg: #8fb3ac;
+    --bs-btn-disabled-border-color: #8fb3ac;
+}
+.btn-quiet {
+    --bs-btn-color: var(--ink);
+    --bs-btn-bg: var(--surface);
+    --bs-btn-border-color: #b9ccc7;
+    --bs-btn-hover-color: var(--ink);
+    --bs-btn-hover-bg: var(--brand-tint);
+    --bs-btn-hover-border-color: var(--brand);
+    --bs-btn-active-bg: var(--brand-tint);
+    --bs-btn-active-border-color: var(--brand);
+}
+.btn-danger-quiet {
+    --bs-btn-color: #a92d2d;
+    --bs-btn-bg: var(--surface);
+    --bs-btn-border-color: #e2b9b9;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #b43232;
+    --bs-btn-hover-border-color: #b43232;
+}
+
+.form-label { font-weight: 600; font-size: .9rem; margin-bottom: .35rem; }
+.form-control, .form-select, .form-control:focus, .form-select:focus { background-color: var(--surface); color: var(--ink); }
+.form-control, .form-select { border-color: #b9ccc7; border-radius: 8px; }
+form:not(.filters) > .btn + .btn { margin-left: .4rem; }
+.form-control:focus, .form-select:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(11, 107, 93, .18);
+}
+
+.panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+}
+.alert { border-radius: 8px; }
+
+/* =================================
+   3. THANH ĐIỀU HƯỚNG & CHÂN TRANG
+   ================================= */
+.site-nav { background: var(--surface); border-bottom: 1px solid var(--line); }
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
     font-weight: 700;
-    font-size: 1.5rem;
-    color: #ffffff !important;
+    font-size: 1.2rem;
+    color: var(--ink);
+    text-decoration: none;
 }
+.brand i { color: var(--cross); }
+.site-nav .nav-link { color: var(--muted); font-weight: 500; padding: .5rem .85rem; border-radius: 8px; }
+.site-nav .nav-link:hover { color: var(--ink); }
+.site-nav .nav-link.active { color: var(--brand); background: var(--brand-tint); }
+.nav-user { color: var(--muted); font-size: .9rem; }
 
-
-/* =================================
-   3. HERO SECTION (Trang chủ)
-   ================================= */
-.hero-section {
-    background: linear-gradient(135deg, #0056b3, #007bff); 
-    color: white;
-    padding: 60px 0;
-    border-radius: 15px;
-    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.15);
-    margin-bottom: 40px;
-}
-.hero-section h1 {
-    font-weight: 700;
-    font-size: 2.5rem;
-}
-
-.btn-cta {
-    background-color: #ffc107; 
-    color: #333;
-    border: none;
-    font-weight: 600;
-    padding: 10px 30px;
-    border-radius: 30px;
-    transition: background-color 0.3s;
-}
-.btn-cta:hover {
-    background-color: #e0a800;
-    color: #333;
-}
-.btn-light {
-    border-radius: 30px; /* Bo tròn góc cho nút Xem Bác sĩ */
-    padding: 10px 30px;
-    font-weight: 600;
-}
-
+.site-footer { background: #0f2a26; color: #c9dad6; padding: 2.5rem 0 1.5rem; font-size: .92rem; }
+.site-footer .brand { color: #fff; }
+.site-footer a { color: #fff; text-decoration: none; }
+.site-footer a:hover { text-decoration: underline; }
+.site-footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.site-footer li:has(i) { padding-left: 1.6rem; }
+.site-footer li i { width: 1.6rem; margin-left: -1.6rem; color: #7fb8ac; }
+.site-footer .copyright { border-top: 1px solid #28453f; margin-top: 2rem; padding-top: 1rem; }
 
 /* =================================
-   4. IMAGE & CARD STYLES
+   4. TRANG CHỦ
    ================================= */
-.hospital-image {
-    width: 100%;
-    max-height: 400px; 
-    object-fit: cover; 
-    border-radius: 15px;
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
-    margin-top: 50px;
+.hero {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--brand-dark);
+    color: #fff;
+    border-radius: 16px;
+    overflow: hidden;
 }
+.hero-text { padding: 3.5rem 3rem; align-self: center; }
+.hero h1 { font-size: clamp(1.8rem, 3.6vw, 2.6rem); line-height: 1.2; }
+.hero p { color: #cfe5e0; font-size: 1.05rem; margin: 1rem 0 1.75rem; }
+.hero img { width: 100%; height: 100%; min-height: 240px; object-fit: cover; }
+.hero .btn-light { --bs-btn-color: var(--brand-dark); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 
-.doctor-card {
-    border: 1px solid #dee2e6; 
-    border-radius: 12px; 
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05); 
-    transition: transform 0.2s, box-shadow 0.2s;
-    height: 100%;
-    background-color: white;
-}
-
-.doctor-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
-}
-
-.card-title { 
-    font-weight: 600; 
-    font-size: 1.25rem;
-    color: #007bff;
-    margin-bottom: 0.5rem;
-}
-
-/* =================================
-   5. LOGIN/REGISTER FORM STYLES (FIX LỖI KHOẢNG TRẮNG)
-   ================================= */
-.form-center-container {
-    /* ... (Giữ nguyên các thuộc tính căn chỉnh) ... */
-    min-height: 70vh; 
+.notice {
     display: flex;
-    align-items: center; 
-    justify-content: center;
-    padding-top: 50px; 
-    padding-bottom: 50px;
-    
-    /* === KHÔI PHỤC VÀ ÁP DỤNG ẢNH NỀN LẠI VÀO CONTAINER NÀY === */
-    background-image: url('../img/hospital_final.jpg'); /* Đường dẫn TƯƠNG ĐỐI đã sửa */
-    background-size: cover; 
-    background-position: center;
-    background-repeat: no-repeat;
-    
-    width: 100%; /* FIX: Đảm bảo container chiếm 100% chiều rộng */
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1rem;
 }
+.notice strong { display: block; }
 
-.form-center-container .col-md-4 {
-    /* Đảm bảo Form con có nền trắng trong suốt để nhìn xuyên qua ảnh */
-    background-color: rgba(255, 255, 255, 0.9);
-    padding: 30px;
-    border-radius: 10px;
-    box-shadow: 0 4px 25px rgba(0, 0, 0, 0.4);
-    transition: background-color 0.3s;
+.specialty-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: .75rem; }
+.specialty {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    padding: 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
 }
+.specialty i { font-size: 1.35rem; color: var(--brand); }
+.specialty:hover { border-color: var(--brand); background: var(--brand-tint); color: var(--ink); }
 
+.steps { list-style: none; counter-reset: step; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }
+.steps li { counter-increment: step; border-top: 2px solid var(--brand); padding-top: 1rem; }
+.steps h3::before { content: counter(step) ". "; color: var(--brand); }
+.steps p { color: var(--muted); margin: .35rem 0 0; }
 
 /* =================================
-   6. TABLE & UTILITY
+   5. ĐĂNG NHẬP / ĐĂNG KÝ
    ================================= */
-.table th {
-    background-color: #e9ecef; 
-    color: #343a40;
-    font-weight: 600;
+.auth { display: grid; grid-template-columns: 1fr 1fr; padding: 0; overflow: hidden; }
+.auth-form { padding: 3rem; }
+.auth-form h1 { margin-bottom: 1.5rem; }
+.auth-image { background: url('../img/hospital_final.jpg') center / cover; min-height: 480px; }
+
+/* =================================
+   6. BÁC SĨ & ĐẶT LỊCH
+   ================================= */
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; padding: 1rem; margin-bottom: 1.25rem; }
+.filters > .grow { flex: 1 1 220px; }
+.filters > .field { flex: 0 1 200px; }
+
+.doctor-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; }
+.doctor { display: flex; align-items: center; gap: 1rem; padding: 1.1rem 1.25rem; }
+.doctor > div { flex: 1; min-width: 0; }
+.doctor p { margin: .1rem 0 0; color: var(--muted); }
+.icon-tile {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    background: var(--brand-tint);
+    color: var(--brand);
+    font-size: 1.2rem;
 }
 
-.badge {
-    padding: 0.5em 0.8em;
-    border-radius: 15px;
-    font-size: 0.85em;
-    font-weight: 600;
-}
+.booking { display: grid; grid-template-columns: 1fr 300px; gap: 1.25rem; align-items: start; }
+.booking fieldset { margin-bottom: 1.75rem; }
+.booking legend { font-size: 1rem; font-weight: 700; margin-bottom: .75rem; }
 
-/* Fix Icon Margin (để đảm bảo footer không bị lỗi căn chỉnh) */
-.fa-home, .fa-envelope, .fa-phone, .me-2 {
-    padding: 0;
-    margin-right: 0 !important;
+.day-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: .5rem; margin-bottom: .75rem; }
+.day {
+    text-align: center;
+    padding: .55rem .25rem;
+    border: 1px solid #b9ccc7;
+    border-radius: 8px;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: .8rem;
+    line-height: 1.4;
+}
+.day b { display: block; font-size: 1.05rem; }
+.day:hover { border-color: var(--brand); background: var(--brand-tint); color: var(--ink); }
+.day.selected { background: var(--brand); border-color: var(--brand); color: #fff; }
+.other-day { display: flex; align-items: center; gap: .75rem; }
+.other-day .form-control { width: auto; }
+
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: .5rem; }
+.slot-group { font-size: .85rem; color: var(--muted); margin: 0 0 .4rem; }
+.slots + .slot-group { margin-top: 1rem; }
+.slots label {
+    display: block;
+    text-align: center;
+    padding: .5rem 0;
+    border: 1px solid #b9ccc7;
+    border-radius: 8px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+.slots label:hover { border-color: var(--brand); background: var(--brand-tint); }
+.slots input:checked + label { background: var(--brand); border-color: var(--brand); color: #fff; }
+.slots input:focus-visible + label { outline: 3px solid rgba(11, 107, 93, .45); outline-offset: 2px; }
+
+/* =================================
+   7. LỊCH HẸN, BẢNG, TRẠNG THÁI
+   ================================= */
+.status {
+    display: inline-block;
+    padding: .2rem .65rem;
+    border-radius: 999px;
+    font-size: .82rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.status-pending { background: #fdf0d2; color: #7a4b00; }
+.status-accepted { background: #d7f0e6; color: #0a5b45; }
+.status-completed { background: #dfe9f7; color: #234a80; }
+.status-rejected { background: #fbe0e0; color: #932525; }
+.status-cancelled { background: #e8ecec; color: #4d5c5a; }
+
+.appointments { display: grid; gap: .75rem; }
+.appointment { display: grid; grid-template-columns: 120px 1fr auto; gap: 1.5rem; align-items: center; padding: 1.1rem 1.25rem; }
+.appointment time { border-right: 1px solid var(--line); line-height: 1.35; font-size: .88rem; color: var(--muted); }
+.appointment time b { display: block; font-size: 1.4rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.appointment p { margin: .15rem 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.appointment-side { display: flex; flex-direction: column; align-items: flex-end; gap: .6rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.actions form { margin: 0; }
+
+.table-panel { padding: 0; overflow-x: auto; }
+.table-panel table { margin: 0; min-width: 760px; --bs-table-color: var(--ink); }
+.table > :not(caption) > * > * { color: var(--ink); padding: .8rem 1rem; vertical-align: middle; background: transparent; }
+.table > thead > tr > th { font-size: .82rem; font-weight: 600; color: var(--muted); }
+.table tbody tr:last-child > * { border-bottom: 0; }
+.nowrap { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.note { display: block; max-width: 22rem; color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
+
+.empty { text-align: center; padding: 2.5rem 1.5rem; }
+.empty p { color: var(--muted); margin: .25rem 0 1rem; }
+
+/* =================================
+   8. QUẢN TRỊ & HỒ SƠ
+   ================================= */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0; }
+.stats > * { padding: 1.1rem 1.5rem; color: var(--muted); text-decoration: none; border-left: 1px solid var(--line); }
+.stats > :first-child { border-left: 0; }
+.stats b { display: block; font-size: 1.8rem; line-height: 1.2; color: var(--ink); font-variant-numeric: tabular-nums; }
+.stats a:hover { background: var(--brand-tint); }
+
+.tabs { display: flex; gap: .25rem; overflow-x: auto; margin-bottom: 1rem; padding-bottom: 2px; }
+.tabs a { padding: .45rem .85rem; border-radius: 8px; color: var(--muted); font-weight: 600; font-size: .92rem; text-decoration: none; white-space: nowrap; }
+.tabs a:hover { background: #e6eeec; }
+.tabs a.active { background: var(--brand); color: #fff; }
+
+.narrow { max-width: 760px; margin-inline: auto; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 0 0 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--line); }
+.facts dt { font-size: .85rem; font-weight: 500; color: var(--muted); }
+.facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.record-text { white-space: pre-line; overflow-wrap: anywhere; margin: .4rem 0 1.5rem; }
+
+/* =================================
+   9. MÀN HÌNH NHỎ
+   ================================= */
+@media (max-width: 991px) {
+    .specialty-grid { grid-template-columns: repeat(3, 1fr); }
+    .booking { grid-template-columns: 1fr; }
+    .booking aside { order: -1; }
+    .nav-user { padding: .5rem .85rem; }
+}
+@media (max-width: 767px) {
+    main { padding-top: 1.25rem; }
+    .hero, .auth, .doctor-grid, .steps { grid-template-columns: 1fr; }
+    .hero-text, .auth-form { padding: 2rem 1.5rem; }
+    .auth-image { display: none; }
+    .steps { gap: 1.25rem; }
+    .specialty-grid, .stats { grid-template-columns: repeat(2, 1fr); }
+    .stats > :nth-child(odd) { border-left: 0; }
+    .stats > :nth-child(n+3) { border-top: 1px solid var(--line); }
+    .facts { grid-template-columns: 1fr; }
+    .day-strip { grid-template-columns: repeat(4, 1fr); }
+    .appointment { grid-template-columns: 1fr; gap: .75rem; }
+    .appointment time { border: 0; }
+    .appointment-side { align-items: flex-start; }
+    .filters > .field, .filters > .grow { flex: 1 1 100%; }
 }

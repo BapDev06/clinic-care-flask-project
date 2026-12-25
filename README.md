@@ -21,11 +21,11 @@ Dự án được xây dựng hoàn toàn trên các công nghệ Mã nguồn m�
 
 1.  **Hệ thống Phân quyền (Role-Based Access Control):**
 
-    - **Bệnh nhân:** Đăng ký, đăng nhập, xem danh sách bác sĩ, đặt lịch hẹn.
+    - **Bệnh nhân:** Đăng ký, đăng nhập, tìm bác sĩ theo tên hoặc chuyên khoa, đặt lịch, **hủy lịch** trước giờ khám, xem hồ sơ bệnh án.
     - **Bác sĩ:** Xem lịch hẹn của mình, **Xác nhận/Từ chối** lịch hẹn, **Tạo Hồ sơ Bệnh án**.
-    - **Admin:** Xem tổng quan người dùng và lịch hẹn.
+    - **Admin:** Xem số liệu tổng quan, thêm bác sĩ, **quản lý toàn bộ lịch hẹn** (lọc theo trạng thái, bác sĩ, ngày, bệnh nhân; xác nhận, từ chối, hủy).
 
-2.  **Quản lý Lịch hẹn:** Quản lý 4 trạng thái: `pending` (chờ), `accepted` (xác nhận), `rejected` (từ chối), và `completed` (hoàn thành sau khi tạo hồ sơ).
+2.  **Quản lý Lịch hẹn:** 5 trạng thái: `pending` (chờ), `accepted` (xác nhận), `rejected` (từ chối), `completed` (hoàn thành sau khi tạo hồ sơ) và `cancelled` (đã hủy). Mỗi khung giờ của bác sĩ chỉ nhận một lịch còn hiệu lực.
 
 3.  **Hồ sơ Bệnh án (Medical Record):** Bác sĩ có thể nhập Chẩn đoán và Phương pháp điều trị cho lịch hẹn đã được xác nhận.
 

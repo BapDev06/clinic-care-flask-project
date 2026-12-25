@@ -1,104 +1,97 @@
+{% macro nav_item(endpoint, label) %}
+<li class="nav-item">
+  <a class="nav-link {{ 'active' if request.endpoint == endpoint }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %} href="{{ url_for(endpoint) }}">{{ label }}</a>
+</li>
+{% endmacro %}
 <!doctype html>
 <html lang="vi">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>ClinicCare | {% block title %}{% endblock %}</title>
+    <title>{% block title %}{% endblock %} | ClinicCare</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=3) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=4) }}">
   </head>
-  
-  <body class="wrapper"> <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+
+  <body>
+    <nav class="site-nav navbar navbar-expand-lg">
       <div class="container">
-        <a class="navbar-brand" href="{{ url_for('home') }}">ClinicCare</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
+        <a class="brand" href="{{ url_for('home') }}"><i class="fas fa-square-plus" aria-hidden="true"></i>ClinicCare</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Mở menu">
+          <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navbarNav">
-          <ul class="navbar-nav ms-auto">
-            
-            {% if user %}
-              <li class="nav-item"><a class="nav-link" href="{{ url_for('doctors') }}">Bác sĩ</a></li>
-              <li class="nav-item"><a class="nav-link" href="{{ url_for('my_appointments') }}">Lịch của tôi</a></li>
-              
-              {% if user.role == 'admin' %}
-              <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_page') }}">Admin</a></li>
-              {% endif %}
-              
-              <li class="nav-item"><a class="nav-link btn btn-warning ms-2" href="{{ url_for('logout') }}">Đăng xuất ({{ user.full_name }})</a></li>
-            {% else %}
-              <li class="nav-item"><a class="nav-link" href="{{ url_for('doctors') }}">Bác sĩ</a></li>
-              <li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Đăng nhập</a></li>
-              <li class="nav-item"><a class="nav-link btn btn-success ms-2" href="{{ url_for('register') }}">Đăng ký</a></li>
+          <ul class="navbar-nav ms-lg-4 me-auto gap-1">
+            {{ nav_item('doctors', 'Bác sĩ') }}
+            {% if user and user.role == 'admin' %}
+              {{ nav_item('admin_appointments', 'Quản lý lịch hẹn') }}
+              {{ nav_item('admin_page', 'Quản trị') }}
+            {% elif user %}
+              {{ nav_item('my_appointments', 'Lịch khám' if user.role == 'doctor' else 'Lịch của tôi') }}
             {% endif %}
-            
           </ul>
+          <div class="d-lg-flex align-items-center gap-2">
+            {% if user %}
+              <div class="nav-user me-lg-2">{{ user.full_name or user.username }}</div>
+              <a class="btn btn-sm btn-quiet" href="{{ url_for('logout') }}">Đăng xuất</a>
+            {% else %}
+              <a class="btn btn-sm btn-quiet" href="{{ url_for('login') }}">Đăng nhập</a>
+              <a class="btn btn-sm btn-primary" href="{{ url_for('register') }}">Đăng ký</a>
+            {% endif %}
+          </div>
         </div>
       </div>
     </nav>
 
-    <div class="content-wrapper"> <div class="container mt-4">
-          {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-              {% for cat, msg in messages %}
-                <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
-                  {{ msg }}
-                  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-              {% endfor %}
-            {% endif %}
-          {% endwith %}
-          
-          {% block content %}{% endblock %}
+    <main>
+      <div class="container">
+        {% for cat, msg in get_flashed_messages(with_categories=true) %}
+        <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+          {{ msg }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
         </div>
-    </div>
-    <footer class="bg-dark text-white pt-5 pb-4 mt-5 flex-shrink-0">
-        <div class="container">
-            <div class="row">
-                
-                <div class="col-md-4 mb-4">
-                    <h5 class="text-uppercase fw-bold text-primary">ClinicCare</h5>
-                    <hr class="mb-4 mt-0 d-inline-block mx-auto" style="width: 60px; background-color: #ffc107; height: 2px">
-                    <p class="text-muted">
-                        Hệ thống đặt lịch khám bệnh trực tuyến, giúp quản lý lịch hẹn, bệnh nhân và hồ sơ điện tử một cách hiệu quả và minh bạch.
-                    </p>
-                </div>
+        {% endfor %}
 
-                <div class="col-md-2 mb-4">
-                    <h6 class="text-uppercase fw-bold">Hỗ trợ</h6>
-                    <hr class="mb-4 mt-0 d-inline-block mx-auto" style="width: 60px; background-color: #007bff; height: 2px">
-                    <p><a href="{{ url_for('doctors') }}" class="text-white text-decoration-none">Tìm bác sĩ</a></p>
-                    <p><a href="#" class="text-white text-decoration-none">FAQ (Hỏi đáp)</a></p>
-                    <p><a href="#" class="text-white text-decoration-none">Chính sách bảo mật</a></p>
-                </div>
-                
-                <div class="col-md-2 mb-4">
-                    <h6 class="text-uppercase fw-bold">Dự án</h6>
-                    <hr class="mb-4 mt-0 d-inline-block mx-auto" style="width: 60px; background-color: #007bff; height: 2px">
-                    {% if user and user.role == 'admin' %}
-                    <p><a href="{{ url_for('admin_page') }}" class="text-white text-decoration-none">Admin Dashboard</a></p>
-                    {% endif %}
-                    <p><a href="https://github.com/BaPDev06/clinic-care-flask-project" target="_blank" class="text-white text-decoration-none">Mã nguồn GitHub</a></p>
-                    <p><a href="#" class="text-white text-decoration-none">Về chúng tôi</a></p>
-                </div>
+        {% block content %}{% endblock %}
+      </div>
+    </main>
 
-                <div class="col-md-4 mb-4">
-                    <h6 class="text-uppercase fw-bold">Liên hệ</h6>
-                    <hr class="mb-4 mt-0 d-inline-block mx-auto" style="width: 60px; background-color: #ffc107; height: 2px">
-                    <p><i class="fas fa-home me-2"></i> 230/12 Hai Bà Trưng, P. Tân Định, Quận 1, Hồ Chí Minh</p>
-                    <p><i class="fas fa-envelope me-2"></i> ngotuan150706@gmail.com</p>
-                    <p><i class="fas fa-phone me-2"></i> +84 395 645 925</p>
-                </div>
-            </div>
-            
-            <div class="text-center p-3" style="background-color: rgba(0, 0, 0, 0.2);">
-                © 2025 Copyright:
-                <a class="text-white text-decoration-none" href="{{ url_for('home') }}">ClinicCare</a>
-            </div>
-            
+    <footer class="site-footer">
+      <div class="container">
+        <div class="row gy-4">
+          <div class="col-md-5">
+            <a class="brand" href="{{ url_for('home') }}"><i class="fas fa-square-plus" aria-hidden="true"></i>ClinicCare</a>
+            <p class="mt-2 mb-0">Đặt lịch khám trực tuyến, quản lý lịch hẹn và hồ sơ bệnh án điện tử.</p>
+          </div>
+          <div class="col-md-3">
+            <ul>
+              <li><a href="{{ url_for('doctors') }}">Tìm bác sĩ</a></li>
+              <li><a href="https://github.com/BaPDev06/clinic-care-flask-project" target="_blank" rel="noopener">Mã nguồn GitHub</a></li>
+            </ul>
+          </div>
+          <div class="col-md-4">
+            <ul>
+              <li><i class="fas fa-home" aria-hidden="true"></i>230/12 Hai Bà Trưng, P. Tân Định, Quận 1, Hồ Chí Minh</li>
+              <li><i class="fas fa-envelope" aria-hidden="true"></i>ngotuan150706@gmail.com</li>
+              <li><i class="fas fa-phone" aria-hidden="true"></i>+84 395 645 925</li>
+            </ul>
+          </div>
         </div>
+        <div class="copyright">© 2025 ClinicCare</div>
+      </div>
     </footer>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      document.addEventListener('submit', function (e) {
+        const question = e.target.dataset.confirm;
+        if (question && !confirm(question)) e.preventDefault();
+      });
+    </script>
   </body>
 </html>

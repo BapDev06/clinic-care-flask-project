@@ -165,7 +165,7 @@ def test_every_page_renders_for_every_role():
     for username in ('admin', 'patient1', 'dr_vanhung'):
         client = login(username)
         for url in ('/', '/doctors', '/my_appointments'):
-            assert client.get(url).status_code == 200
+            assert client.get(url, follow_redirects=True).status_code == 200
     assert login('admin').get('/admin').status_code == 200
 
 
@@ -173,3 +173,122 @@ def test_local_static_files_exist():
     css = open(os.path.join(clinic.app.static_folder, 'css', 'style.css'), encoding='utf-8').read()
     for path in re.findall(r"url\('\.\./([^']+)'\)", css):
         assert os.path.exists(os.path.join(clinic.app.static_folder, path)), path
+
+
+# ----------------- Hủy lịch -----------------
+def set_appointment(ap_id, **values):
+    with clinic.app.app_context():
+        ap = db.session.get(Appointment, ap_id)
+        for key, value in values.items():
+            setattr(ap, key, value)
+        db.session.commit()
+
+
+@pytest.mark.parametrize('status', ['pending', 'accepted'])
+def test_patient_can_cancel_and_slot_is_released(status):
+    patient = login('patient1')
+    book(patient)
+    ap_id = appointments()[0][0]
+    set_appointment(ap_id, status=status)
+    assert 'Hủy lịch' in patient.get('/my_appointments').text
+    assert 'Đã hủy lịch hẹn' in post(patient, f'/appointment/{ap_id}/cancel').text
+    assert appointments()[0][2] == 'cancelled'
+    assert 'Đặt lịch thành công' in book(patient).text
+
+
+@pytest.mark.parametrize('values', [
+    {'status': 'completed'}, {'status': 'rejected'}, {'time': '2020-01-01 09:00'},
+])
+def test_patient_cannot_cancel_finished_or_past(values):
+    patient = login('patient1')
+    book(patient)
+    ap_id = appointments()[0][0]
+    set_appointment(ap_id, **values)
+    before = appointments()
+    assert 'không thể hủy' in post(patient, f'/appointment/{ap_id}/cancel').text
+    assert appointments() == before
+
+
+def test_cancel_is_limited_to_owner_and_admin():
+    patient = login('patient1')
+    book(patient)
+    url = f'/appointment/{appointments()[0][0]}/cancel'
+    post(patient, '/register', username='other', password='123', full_name='Người khác')
+    assert patient.get(url).status_code == 405
+    for client in (clinic.app.test_client(), login('other'), login('dr_vanhung')):
+        post(client, url)
+    assert appointments()[0][2] == 'pending'
+    post(login('admin'), url)
+    assert appointments()[0][2] == 'cancelled'
+
+
+# ----------------- Tìm bác sĩ -----------------
+@pytest.mark.parametrize('query, found, missing', [
+    ('q=hung', 'Nguyễn Văn Hùng', 'Đỗ Minh Đức'),
+    ('q=ĐỨC', 'Đỗ Minh Đức', 'Nguyễn Văn Hùng'),
+    ('q=da lieu', 'Lê Ngọc Kiều Trâm', 'Đỗ Minh Đức'),
+    ('specialty=Mắt', 'Nguyễn Mai Chi', 'Lê Tuấn Anh'),
+])
+def test_doctor_search(query, found, missing):
+    page = login('patient1').get(f'/doctors?{query}').text
+    assert found in page
+    assert missing not in page
+
+
+def test_doctor_search_without_result():
+    assert 'Không tìm thấy' in login('patient1').get('/doctors?q=zzz').text
+
+
+def test_login_returns_to_the_page_the_visitor_wanted():
+    client = clinic.app.test_client()
+    client.get('/doctors?specialty=Mắt')
+    page = post(client, '/login', username='patient1', password='123').text
+    assert 'Nguyễn Mai Chi' in page and 'Lê Tuấn Anh' not in page
+
+
+# ----------------- Admin quản lý lịch hẹn -----------------
+def test_admin_filters_appointments():
+    patient, admin = login('patient1'), login('admin')
+    book(patient, note='ghi-chu-sang')
+    book(patient, slot='14:00', note='ghi-chu-chieu')
+    set_appointment(appointments()[1][0], status='accepted')
+
+    def shown(query):
+        page = admin.get(f'/admin/appointments?{query}').text
+        return ('ghi-chu-sang' in page, 'ghi-chu-chieu' in page)
+
+    assert shown('') == (True, True)
+    assert shown('status=pending') == (True, False)
+    assert shown('status=accepted') == (False, True)
+    assert shown(f'date={TOMORROW}') == (True, True)
+    assert shown('date=2020-01-01') == (False, False)
+    assert shown(f'doctor_id={doctor_id()}') == (True, True)
+    assert shown(f'doctor_id={doctor_id("dr_maichi")}') == (False, False)
+    assert shown('q=ngo nhat') == (True, True)
+    assert shown('q=khongco') == (False, False)
+    assert shown('doctor_id=abc&page=999') == (False, False)
+
+
+def test_admin_list_is_paginated_and_private():
+    with clinic.app.app_context():
+        patient_id = User.query.filter_by(username='patient1').first().id
+        for day in range(1, 26):
+            db.session.add(Appointment(patient_id=patient_id, doctor_id=doctor_id(), time=f'2030-01-{day:02d} 09:00'))
+        db.session.commit()
+    admin = login('admin')
+    assert admin.get('/admin/appointments?status=pending').text.count('<strong>09:00') == 20
+    assert admin.get('/admin/appointments?status=pending&page=2').text.count('<strong>09:00') == 5
+    for username in ('patient1', 'dr_vanhung'):
+        assert login(username).get('/admin/appointments').location == '/'
+
+
+def test_admin_action_keeps_filter_and_ignores_foreign_next():
+    patient, admin = login('patient1'), login('admin')
+    book(patient)
+    book(patient, slot='10:00')
+    first, second = (a[0] for a in appointments())
+    data = {'csrf_token': token(admin)}
+    ok = admin.post(f'/appointment/{first}/action/accept', data={**data, 'next': '/admin/appointments?status=pending'})
+    assert ok.location == '/admin/appointments?status=pending'
+    bad = admin.post(f'/appointment/{second}/cancel', data={**data, 'next': 'https://evil.example/'})
+    assert bad.location == '/admin/appointments'

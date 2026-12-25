@@ -1,83 +1,60 @@
 {% extends "base.html" %}
-{% block title %}Quản trị Hệ thống{% endblock %}
+{% import '_macros.html' as ui %}
+{% block title %}Quản trị{% endblock %}
 
 {% block content %}
-<h2 class="mb-4 text-primary">Quản trị Hệ thống ClinicCare</h2>
+<header class="page-head"><h1>Quản trị</h1></header>
 
-<div class="card mb-5 shadow-sm">
-    <div class="card-header bg-info text-white">
-        <h5>Thêm Bác sĩ Mới</h5>
-    </div>
-    <div class="card-body">
-        <form method="POST" action="{{ url_for('admin_add_doctor') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <label for="username" class="form-label">Tên đăng nhập</label>
-                    <input type="text" class="form-control" id="username" name="username" required>
-                </div>
-                <div class="col-md-4">
-                    <label for="password" class="form-label">Mật khẩu</label>
-                    <input type="password" class="form-control" id="password" name="password" required>
-                </div>
-                <div class="col-md-4">
-                    <label for="full_name" class="form-label">Họ và tên</label>
-                    <input type="text" class="form-control" id="full_name" name="full_name" required>
-                </div>
-                <div class="col-md-4">
-                    <label for="specialty" class="form-label">Chuyên khoa</label>
-                    <input type="text" class="form-control" id="specialty" name="specialty" required>
-                </div>
-                <div class="col-12 mt-4">
-                    <button type="submit" class="btn btn-primary">Thêm Bác sĩ</button>
-                </div>
-            </div>
-        </form>
-    </div>
+<div class="panel stats">
+  <a href="{{ url_for('admin_appointments', status='pending') }}"><b>{{ status_counts.get('pending', 0) }}</b>Lịch chờ xác nhận</a>
+  <a href="{{ url_for('admin_appointments') }}"><b>{{ status_counts.values()|sum }}</b>Tổng số lịch hẹn</a>
+  <div><b>{{ patient_count }}</b>Bệnh nhân</div>
+  <div><b>{{ doctors|length }}</b>Bác sĩ</div>
 </div>
 
-<h4 class="mb-3">Danh sách Bác sĩ ({{ doctors|length }} người)</h4>
-<div class="table-responsive mb-5">
-    <table class="table table-bordered table-striped">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Tên Đăng nhập</th>
-                <th>Họ và Tên</th>
-                <th>Chuyên khoa</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for doc in doctors %}
-            <tr>
-                <td>{{ doc.id }}</td>
-                <td>{{ user_map.get(doc.id, 'N/A') }}</td> 
-                <td>{{ doc.name }}</td>
-                <td>{{ doc.specialty }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
+<section class="section">
+  <h2>Thêm bác sĩ</h2>
+  <form class="panel" method="POST" action="{{ url_for('admin_add_doctor') }}">
+    {{ ui.csrf() }}
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label for="full_name" class="form-label">Họ và tên</label>
+        <input type="text" class="form-control" id="full_name" name="full_name" maxlength="120" required>
+      </div>
+      <div class="col-md-6">
+        <label for="specialty" class="form-label">Chuyên khoa</label>
+        <input type="text" class="form-control" id="specialty" name="specialty" list="specialties" maxlength="120" required>
+        <datalist id="specialties">{% for name in specialties %}<option value="{{ name }}">{% endfor %}</datalist>
+      </div>
+      <div class="col-md-6">
+        <label for="username" class="form-label">Tên đăng nhập</label>
+        <input type="text" class="form-control" id="username" name="username" autocomplete="off" maxlength="80" required>
+      </div>
+      <div class="col-md-6">
+        <label for="password" class="form-label">Mật khẩu</label>
+        <input type="password" class="form-control" id="password" name="password" autocomplete="new-password" required>
+      </div>
+      <div class="col-12"><button type="submit" class="btn btn-primary">Thêm bác sĩ</button></div>
+    </div>
+  </form>
+</section>
+
+<section class="section">
+  <h2>Danh sách bác sĩ</h2>
+  <div class="panel table-panel">
+    <table class="table">
+      <thead><tr><th>Họ và tên</th><th>Chuyên khoa</th><th>Tên đăng nhập</th><th></th></tr></thead>
+      <tbody>
+        {% for doc in doctors %}
+        <tr>
+          <td><strong>{{ doc.name }}</strong></td>
+          <td>{{ doc.specialty }}</td>
+          <td class="muted">{{ user_map.get(doc.id, 'N/A') }}</td>
+          <td class="text-end"><a href="{{ url_for('admin_appointments', doctor_id=doc.id) }}">Xem lịch hẹn</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
     </table>
-</div>
-
-<h4 class="mb-3">Thống kê Người dùng & Lịch hẹn</h4>
-<div class="row">
-    <div class="col-md-6 mb-4">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h5 class="card-title text-success">Tổng số Người dùng</h5>
-                <p class="card-text fs-2 fw-bold">{{ users|length }}</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6 mb-4">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h5 class="card-title text-warning">Tổng số Lịch hẹn</h5>
-                <p class="card-text fs-2 fw-bold">{{ appts|length }}</p>
-            </div>
-        </div>
-    </div>
-</div>
-
+  </div>
+</section>
 {% endblock %}

@@ -1,84 +1,62 @@
 {% extends "base.html" %}
-{% block title %}Lịch hẹn của tôi{% endblock %}
+{% import '_macros.html' as ui %}
+{% block title %}{{ 'Lịch khám' if user.role == 'doctor' else 'Lịch của tôi' }}{% endblock %}
+
+{% macro appointment_card(ap) %}
+<article class="panel appointment">
+  <time datetime="{{ ap.starts_at.isoformat() }}"><b>{{ ap.starts_at.strftime('%H:%M') }}</b>{{ ap.starts_at|weekday }}<br>{{ ap.starts_at.strftime('%d/%m/%Y') }}</time>
+  <div>
+    {% if user.role == 'doctor' %}
+    <h3>{{ ap.patient.full_name or ap.patient.username }}</h3>
+    {% else %}
+    <h3>{{ ap.doctor.name }}</h3>
+    <p>{{ ap.doctor.specialty }}</p>
+    {% endif %}
+    {% if ap.note %}<p>Ghi chú: {{ ap.note }}</p>{% endif %}
+  </div>
+  <div class="appointment-side">
+    {{ ui.status(ap.status) }}
+    <div class="actions">
+      {% if ap.record %}
+        <a href="{{ url_for('view_medical_record', record_id=ap.record.id) }}" class="btn btn-sm btn-quiet">Xem hồ sơ</a>
+      {% elif user.role == 'doctor' and ap.status == 'pending' %}
+        {{ ui.post_button(url_for('appointment_action', ap_id=ap.id, act='accept'), 'Xác nhận', 'btn-primary') }}
+        {{ ui.post_button(url_for('appointment_action', ap_id=ap.id, act='reject'), 'Từ chối', 'btn-danger-quiet', confirm='Từ chối lịch hẹn này?') }}
+      {% elif user.role == 'doctor' and ap.status == 'accepted' %}
+        <a href="{{ url_for('create_medical_record', ap_id=ap.id) }}" class="btn btn-sm btn-primary">Tạo hồ sơ</a>
+      {% elif user.role == 'patient' and ap.is_active and not ap.is_past %}
+        {{ ui.post_button(url_for('cancel_appointment', ap_id=ap.id), 'Hủy lịch', 'btn-danger-quiet', confirm='Hủy lịch hẹn này? Khung giờ sẽ được nhường cho người khác.') }}
+      {% endif %}
+    </div>
+  </div>
+</article>
+{% endmacro %}
 
 {% block content %}
-<h2 class="mb-4">Lịch hẹn của tôi</h2>
+<header class="page-head"><h1>{{ 'Lịch khám' if user.role == 'doctor' else 'Lịch của tôi' }}</h1></header>
 
-{% if appts %}
-    <div class="table-responsive">
-        <table class="table table-bordered table-striped">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Thời gian</th>
-                    {% if user.role == 'doctor' %}
-                        <th>Bệnh nhân</th>
-                    {% else %}
-                        <th>Bác sĩ</th>
-                    {% endif %}
-                    <th>Trạng thái</th>
-                    <th>Hành động</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for ap in appts %} 
-                <tr>
-                    <td>#{{ ap.id }}</td>
-                    <td>{{ ap.display_time }}</td>
-                    
-                    {% if user.role == 'doctor' %}
-                        <td>{{ ap.patient_info.full_name }}</td>
-                    {% else %}
-                        <td>{{ ap.doctor_user.full_name }} ({{ ap.doctor_profile.specialty }})</td>
-                    {% endif %}
-                    
-                    <td>
-                        <span class="badge bg-{{ 'warning' if ap.status == 'pending' else 'success' if ap.status == 'accepted' or ap.status == 'completed' else 'danger' }}">{{ ap.status | upper }}</span>
-                    </td>
-                    
-                    <td>
-                        {% if user.role == 'doctor' %}
-                            {% if ap.status == 'pending' %}
-                                <form method="POST" action="{{ url_for('appointment_action', ap_id=ap.id, act='accept') }}" class="d-inline">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="btn btn-sm btn-success">Xác nhận</button>
-                                </form>
-                                <form method="POST" action="{{ url_for('appointment_action', ap_id=ap.id, act='reject') }}" class="d-inline">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="btn btn-sm btn-danger">Từ chối</button>
-                                </form>
-                            
-                            {% elif ap.status == 'accepted' %}
-                                {% if ap.record_id %}
-                                    <a href="{{ url_for('view_medical_record', record_id=ap.record_id) }}" class="btn btn-sm btn-primary">Xem Hồ sơ</a>
-                                {% else %}
-                                    <a href="{{ url_for('create_medical_record', ap_id=ap.id) }}" class="btn btn-sm btn-info">Tạo Hồ sơ</a>
-                                {% endif %}
-                            
-                            {% elif ap.status == 'completed' and ap.record_id %}
-                                <a href="{{ url_for('view_medical_record', record_id=ap.record_id) }}" class="btn btn-sm btn-primary">Xem Hồ sơ</a>
-
-                            {% else %}
-                                -
-                            {% endif %}
-                            
-                        {% else %}
-                            {% if ap.status == 'completed' and ap.record_id %} 
-                                <a href="{{ url_for('view_medical_record', record_id=ap.record_id) }}" class="btn btn-sm btn-primary">Xem Hồ sơ</a>
-                            {% elif ap.status == 'pending' %}
-                                <span class="text-info">Đang chờ</span>
-                            {% else %}
-                                -
-                            {% endif %}
-                        {% endif %}
-                    </td>
-                </tr>
-                {% endfor %} 
-            </tbody>
-        </table>
-    </div>
+{% if active %}
+<div class="appointments">
+  {% for ap in active %}{{ appointment_card(ap) }}{% endfor %}
+</div>
 {% else %}
-    <div class="alert alert-info">Bạn không có lịch hẹn nào.</div>
+<div class="panel empty">
+  <h2>Chưa có lịch hẹn nào sắp tới</h2>
+  {% if user.role == 'doctor' %}
+  <p>Lịch hẹn mới của bệnh nhân sẽ hiện ở đây.</p>
+  {% else %}
+  <p>Chọn bác sĩ và khung giờ phù hợp để bắt đầu.</p>
+  <a class="btn btn-primary" href="{{ url_for('doctors') }}">Tìm bác sĩ</a>
+  {% endif %}
+</div>
 {% endif %}
 
+{% if history %}
+<section class="section">
+  <h2>Đã kết thúc</h2>
+  <div class="appointments">
+    {% for ap in history %}{{ appointment_card(ap) }}{% endfor %}
+  </div>
+</section>
+{% endif %}
 {% endblock %}
